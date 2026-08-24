@@ -1,0 +1,6 @@
+{
+  "name": "Asymmetric Uprising",
+  "description": "A local 2-player asymmetric arena shooter where one player defends the core with gravity orbs and a continuous core laser while the other tries to destroy it.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

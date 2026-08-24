@@ -1,0 +1,1065 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asymmetric Uprising</title>
+  <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+  <style>
+    body { margin: 0; background-color: #0a0a0a; overflow: hidden; }
+    canvas { cursor: crosshair; outline: none; }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen w-full bg-neutral-950 flex items-center justify-center font-mono text-neutral-100">
+    <div class="w-[1024px] h-[768px] flex flex-col items-center justify-between overflow-hidden p-4">
+      
+      <!-- Top Bar -->
+      <div class="w-full flex justify-between items-center bg-neutral-900/50 p-3.5 rounded-xl border border-neutral-800 shadow-lg gap-4">
+        <div class="flex flex-col gap-1 w-1/4">
+          <span class="text-[10px] uppercase tracking-widest text-red-500 font-bold">Core Integrity</span>
+          <div class="h-4 bg-neutral-800 rounded-full overflow-hidden border border-red-900/50 relative">
+            <div id="coreHealthBar" class="h-full bg-red-600 transition-all duration-300 absolute top-0 left-0" style="width: 100%"></div>
+            <div id="coreShieldBar" class="h-full bg-cyan-400 transition-all duration-300 absolute top-0 left-0 opacity-80" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="flex flex-col items-center">
+          <h1 class="text-lg font-black tracking-tighter text-white italic uppercase">Asymmetric Uprising</h1>
+          <div id="gameTimer" class="text-xs text-neutral-400">01:30</div>
+        </div>
+        <div class="flex flex-col gap-1.5 w-1/3 items-end">
+          <!-- Gravity Orbs Status -->
+          <div class="w-full flex justify-between items-center">
+            <span class="text-[9px] uppercase tracking-widest text-purple-400 font-bold">Gravity Orbs</span>
+            <span id="tyrantOrbText" class="text-[9px] text-purple-300">10 / 10</span>
+          </div>
+          <div id="tyrantOrbPips" class="w-full grid grid-cols-10 gap-1 h-2">
+            <!-- 10 pips dynamically updated -->
+          </div>
+
+          <!-- Core Laser Status -->
+          <div class="w-full flex justify-between items-center mt-0.5">
+            <span class="text-[9px] uppercase tracking-widest text-red-400 font-bold">Core Laser Beam</span>
+            <span id="tyrantStatusText" class="text-[9px] text-neutral-400">100%</span>
+          </div>
+          <div class="h-2 w-full bg-neutral-800 rounded-full overflow-hidden border border-red-900/50 relative">
+            <div id="tyrantBeamBar" class="h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all duration-75" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div class="relative w-[800px] h-[600px] border-4 border-neutral-800 bg-black rounded-sm shadow-[0_0_50px_rgba(0,0,0,1)]">
+        <canvas id="gameCanvas" width="800" height="600" class="block cursor-crosshair outline-none"></canvas>
+
+        <!-- Overlays -->
+        <div id="menuOverlay" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center backdrop-blur-sm z-10">
+          <h2 class="text-5xl font-black italic uppercase mb-8 text-white">
+            ASYMMETRIC UPRISING
+          </h2>
+          <button
+            onclick="startGame()"
+            class="px-8 py-4 bg-white text-black font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors cursor-pointer"
+          >
+            Initialize Simulation
+          </button>
+        </div>
+
+        <div id="gameOverOverlay" class="hidden absolute inset-0 bg-black/90 flex flex-col items-center justify-center text-center p-8 z-50">
+          <h2 id="winTitle" class="text-5xl font-black italic uppercase mb-4 text-white"></h2>
+          <p id="winDesc" class="text-neutral-400 mb-8 font-mono text-center"></p>
+          <button
+            onclick="startGame()"
+            class="px-8 py-4 bg-white text-black font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors cursor-pointer"
+          >
+            Restart Simulation
+          </button>
+        </div>
+
+        <!-- P2 Status -->
+        <div id="p2Status" class="hidden absolute bottom-4 left-4 text-[11px] bg-black/50 p-2 border border-cyan-500/30 text-cyan-400">
+          REBEL STATUS: ACTIVE
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="w-full flex justify-between items-end bg-neutral-900/30 p-4 rounded-xl border border-neutral-800/50 text-[10px] text-neutral-500 uppercase tracking-widest">
+        <div class="flex flex-col gap-1">
+          <span class="text-red-500 font-bold">Player 1: The Tyrant (Mouse)</span>
+          <span>L-Click: Fire Gravity Orb (10 Charges)</span>
+          <span>Hold R-Click: Continuous Core Laser</span>
+        </div>
+        <div class="flex flex-col gap-1 items-center">
+          <span class="text-white">Score: <span id="crushedScore" class="text-white">0</span> Rebels Crushed</span>
+        </div>
+        <div class="flex flex-col gap-1 items-end text-right">
+          <span class="text-cyan-400 font-bold">Player 2: The Hero (Keyboard)</span>
+          <span>WASD: Move | Space: Shoot Core</span>
+          <span class="text-[9px] text-yellow-400">Collect Orbs: Cyan (Shield), Yellow (Heal/Speed), Red (Power/Laser)</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let gameState = 'menu';
+    let winner = null;
+    let animationFrameId;
+    let lastTime = 0;
+
+    let mouseX = 400;
+    let mouseY = 300;
+    let isRightMouseDown = false;
+
+    const keys = {};
+    const handleKeyDown = (e) => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        if (e.target === document.body) e.preventDefault();
+      }
+      keys[e.key.toLowerCase()] = true;
+      if (e.code === 'Space') keys['space'] = true;
+    };
+    const handleKeyUp = (e) => {
+      keys[e.key.toLowerCase()] = false;
+      if (e.code === 'Space') keys['space'] = false;
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 2) isRightMouseDown = false;
+    });
+    window.addEventListener('blur', () => {
+      isRightMouseDown = false;
+    });
+
+    let state = {};
+
+    function resetState() {
+      state = {
+        core: { x: 400, y: 300, hp: 100, maxHp: 100, shield: 0, maxShield: 50, radius: 30, powerBoostTimer: 0 },
+        p2: {
+          x: 100, y: 300, vx: 0, vy: 0, radius: 12,
+          alive: true, respawnTimer: 0, invincibilityTimer: 3, shootCooldown: 0,
+          shield: 0, speedBoostTimer: 0, powerBoostTimer: 0
+        },
+        rebelsCrushed: 0,
+        timeLeft: 90,
+        orbCharges: 10,
+        maxOrbCharges: 10,
+        orbRechargeProgress: 0,
+        beamEnergy: 100,
+        maxBeamEnergy: 100,
+        isFiringBeam: false,
+        beamAngle: Math.PI,
+        beamCooldownTimer: 0,
+        wasFiringBeamLastFrame: false,
+        orbs: [],
+        rebels: [],
+        projectiles: [],
+        particles: [],
+        powerups: [],
+        rebelSpawnTimer: 2,
+        powerupSpawnTimer: 5
+      };
+      isRightMouseDown = false;
+    }
+
+    function damageCore(amount) {
+        if (state.core.shield > 0) {
+            if (amount > state.core.shield) {
+                amount -= state.core.shield;
+                state.core.shield = 0;
+                state.core.hp -= amount;
+            } else {
+                state.core.shield -= amount;
+            }
+        } else {
+            state.core.hp -= amount;
+        }
+    }
+
+    function pointDistToRay(px, py, x1, y1, dirX, dirY, length) {
+      const vx = px - x1;
+      const vy = py - y1;
+      const dot = vx * dirX + vy * dirY;
+      if (dot < 0) return Math.hypot(vx, vy);
+      if (dot > length) {
+        const ex = x1 + dirX * length;
+        const ey = y1 + dirY * length;
+        return Math.hypot(px - ex, py - ey);
+      }
+      const projX = x1 + dirX * dot;
+      const projY = y1 + dirY * dot;
+      return Math.hypot(px - projX, py - projY);
+    }
+
+    const handleMouseDown = (e) => {
+      if (gameState !== 'playing') return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      mouseX = x;
+      mouseY = y;
+
+      if (e.button === 2) {
+        isRightMouseDown = true;
+        return;
+      }
+
+      if (e.button === 0) {
+        if (state.orbCharges >= 1) {
+          state.orbCharges -= 1;
+          const isBoosted = state.core.powerBoostTimer > 0;
+          const baseAngle = Math.atan2(y - state.core.y, x - state.core.x);
+          const speed = isBoosted ? 520 : 420;
+          const spawnDist = state.core.radius + 12;
+          const orbRadius = isBoosted ? 15 : 13;
+
+          const angles = isBoosted 
+            ? [baseAngle - 0.24, baseAngle, baseAngle + 0.24]
+            : [baseAngle];
+
+          angles.forEach(angle => {
+            state.orbs.push({
+              x: state.core.x + Math.cos(angle) * spawnDist,
+              y: state.core.y + Math.sin(angle) * spawnDist,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              radius: orbRadius,
+              life: 4.0,
+              maxLife: 4.0,
+              isBoosted: isBoosted,
+              pulse: 0
+            });
+
+            // Launch recoil particles at Core surface
+            for (let i = 0; i < 6; i++) {
+              const pAngle = angle + (Math.random() - 0.5) * 0.8;
+              const pSpeed = Math.random() * 120 + 60;
+              state.particles.push({
+                x: state.core.x + Math.cos(angle) * spawnDist,
+                y: state.core.y + Math.sin(angle) * spawnDist,
+                vx: Math.cos(pAngle) * pSpeed,
+                vy: Math.sin(pAngle) * pSpeed,
+                life: 0.25 + Math.random() * 0.15,
+                maxLife: 0.4,
+                color: isBoosted ? '#f472b6' : '#c084fc',
+                alpha: 1,
+                size: Math.random() * 2.5 + 1.5
+              });
+            }
+          });
+        }
+      }
+    };
+    const handleContextMenu = (e) => {
+      if (gameState === 'playing') e.preventDefault();
+    };
+
+    canvas.addEventListener('mousedown', handleMouseDown);
+    canvas.addEventListener('contextmenu', handleContextMenu);
+
+    function createExplosion(x, y, color) {
+      for (let i = 0; i < 20; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 150 + 50;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.5 + Math.random() * 0.5,
+          maxLife: 1,
+          color,
+          alpha: 1,
+          size: Math.random() * 3 + 1
+        });
+      }
+    }
+
+    function showGameOver() {
+      document.getElementById('gameOverOverlay').classList.remove('hidden');
+      document.getElementById('p2Status').classList.add('hidden');
+      document.getElementById('winTitle').innerText = winner === 'P1' ? 'Tyrant Victorious' : 'Rebels Win';
+      document.getElementById('winDesc').innerText = winner === 'P1' 
+        ? 'The core remains. The uprising was crushed.'
+        : 'The Tyrant has fallen. Freedom at last.';
+    }
+
+    function startGame() {
+      winner = null;
+      gameState = 'playing';
+      resetState();
+      document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('p2Status').classList.remove('hidden');
+      lastTime = performance.now();
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      animationFrameId = requestAnimationFrame(loop);
+    }
+
+    // Assign to window so inline onclick works
+    window.startGame = startGame;
+
+    function loop(time) {
+      if (gameState !== 'playing') return;
+      const dt = Math.min((time - lastTime) / 1000, 0.1);
+      lastTime = time;
+
+      // UPDATE
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        winner = 'P1';
+        gameState = 'gameover';
+        showGameOver();
+        return;
+      }
+      if (state.core.hp <= 0) {
+        winner = 'P2';
+        gameState = 'gameover';
+        showGameOver();
+        return;
+      }
+
+      if (state.core.powerBoostTimer > 0) state.core.powerBoostTimer -= dt;
+
+      // Beam Cooldown & Angle Tracking
+      if (state.beamCooldownTimer > 0) {
+        state.beamCooldownTimer = Math.max(0, state.beamCooldownTimer - dt);
+      }
+
+      const targetBeamAngle = Math.atan2(mouseY - state.core.y, mouseX - state.core.x);
+
+      // Instantly fire/aim at mouse when not firing (recharged/ready); sweep smoothly at 4 rad/s when firing
+      if (!state.isFiringBeam) {
+        state.beamAngle = targetBeamAngle;
+      } else {
+        let angleDiff = targetBeamAngle - state.beamAngle;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        const turnSpeed = 4.0; // 4 rad/s sweep rate while firing
+        state.beamAngle += Math.sign(angleDiff) * Math.min(Math.abs(angleDiff), turnSpeed * dt);
+      }
+
+      // Beam Energy & Overheat State
+      const isCorePowerBoosted = state.core.powerBoostTimer > 0;
+      const canFireBeam = isRightMouseDown && state.beamCooldownTimer <= 0;
+
+      if (canFireBeam) {
+        state.isFiringBeam = true;
+
+        if (state.beamEnergy > 0) {
+          // Standard laser consumption: 40 units per second
+          state.beamEnergy = Math.max(0, state.beamEnergy - 40 * dt);
+        } else {
+          // Laser is firing past overheat: deals damage to core at 1/10th the energy rate (4 HP/s)
+          state.beamEnergy = 0;
+          state.core.hp = Math.max(0, state.core.hp - 4 * dt);
+
+          // Overheat burn sparks inside Core
+          if (Math.random() < 0.6) {
+            const bAngle = Math.random() * Math.PI * 2;
+            const bR = Math.random() * state.core.radius;
+            state.particles.push({
+              x: state.core.x + Math.cos(bAngle) * bR,
+              y: state.core.y + Math.sin(bAngle) * bR,
+              vx: (Math.random() - 0.5) * 80,
+              vy: -Math.random() * 80 - 30,
+              life: 0.3,
+              maxLife: 0.3,
+              color: Math.random() < 0.5 ? '#fbbf24' : '#ef4444',
+              alpha: 1,
+              size: Math.random() * 3 + 2
+            });
+          }
+        }
+      } else {
+        if (state.wasFiringBeamLastFrame && state.beamCooldownTimer <= 0) {
+          state.beamCooldownTimer = 1.0; // Cooldown delay after stopping fire
+        }
+        state.isFiringBeam = false;
+        // Recharging energy when idle
+        state.beamEnergy = Math.min(state.maxBeamEnergy, state.beamEnergy + 22 * dt);
+      }
+
+      state.wasFiringBeamLastFrame = state.isFiringBeam;
+
+      // Gravity Orbs Recharge (1 charge per 1.5 seconds)
+      if (state.orbCharges < state.maxOrbCharges) {
+        state.orbRechargeProgress += dt;
+        if (state.orbRechargeProgress >= 1.5) {
+          state.orbCharges = Math.min(state.maxOrbCharges, state.orbCharges + 1);
+          state.orbRechargeProgress = 0;
+        }
+      } else {
+        state.orbRechargeProgress = 0;
+      }
+
+      const beamDirX = Math.cos(state.beamAngle);
+      const beamDirY = Math.sin(state.beamAngle);
+      const beamLength = 1000;
+      const beamHalfWidth = isCorePowerBoosted ? 22 : 10;
+
+      // Beam particle sparks
+      if (state.isFiringBeam) {
+        for (let i = 0; i < 2; i++) {
+          const sparkDist = Math.random() * 650;
+          const sparkX = state.core.x + beamDirX * sparkDist + (Math.random() - 0.5) * beamHalfWidth * 2;
+          const sparkY = state.core.y + beamDirY * sparkDist + (Math.random() - 0.5) * beamHalfWidth * 2;
+          state.particles.push({
+            x: sparkX, y: sparkY,
+            vx: (Math.random() - 0.5) * 80 + beamDirX * 50,
+            vy: (Math.random() - 0.5) * 80 + beamDirY * 50,
+            life: 0.15 + Math.random() * 0.15,
+            maxLife: 0.3,
+            color: isCorePowerBoosted ? '#fca5a5' : '#ef4444',
+            alpha: 1,
+            size: Math.random() * 2.5 + 1
+          });
+        }
+      }
+
+      // Update Gravity Orbs
+      for (let i = state.orbs.length - 1; i >= 0; i--) {
+        const orb = state.orbs[i];
+        orb.life -= dt;
+        orb.x += orb.vx * dt;
+        orb.y += orb.vy * dt;
+        orb.pulse = (orb.pulse || 0) + dt * 6;
+
+        // Trail particles
+        if (Math.random() < 0.7) {
+          state.particles.push({
+            x: orb.x + (Math.random() - 0.5) * 6,
+            y: orb.y + (Math.random() - 0.5) * 6,
+            vx: -orb.vx * 0.12 + (Math.random() - 0.5) * 40,
+            vy: -orb.vy * 0.12 + (Math.random() - 0.5) * 40,
+            life: 0.22,
+            maxLife: 0.22,
+            color: orb.isBoosted ? '#f472b6' : '#c084fc',
+            alpha: 0.9,
+            size: Math.random() * 2.5 + 1.5
+          });
+        }
+
+        // Orb collects powerups
+        for (let pi = state.powerups.length - 1; pi >= 0; pi--) {
+          const pu = state.powerups[pi];
+          if (Math.hypot(pu.x - orb.x, pu.y - orb.y) < orb.radius + pu.radius) {
+            if (pu.type === 'shield') state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
+            else if (pu.type === 'energy') state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
+            else if (pu.type === 'power') state.core.powerBoostTimer = 10;
+            createExplosion(pu.x, pu.y, '#ffffff');
+            state.powerups.splice(pi, 1);
+          }
+        }
+
+        // Orb hits Player 2 (Hero)
+        if (state.p2.alive && state.p2.invincibilityTimer <= 0) {
+          if (Math.hypot(state.p2.x - orb.x, state.p2.y - orb.y) < orb.radius + state.p2.radius) {
+            if (state.p2.shield > 0) {
+              state.p2.shield -= 1;
+              state.p2.invincibilityTimer = 1.5;
+              state.p2.vx += (orb.vx / 420) * 450;
+              state.p2.vy += (orb.vy / 420) * 450;
+              createExplosion(state.p2.x, state.p2.y, '#06b6d4');
+            } else {
+              state.p2.alive = false;
+              state.p2.respawnTimer = 3;
+              createExplosion(state.p2.x, state.p2.y, '#c084fc');
+            }
+          }
+        }
+
+        // Remove if expired or off screen
+        if (orb.life <= 0 || orb.x < -50 || orb.x > 850 || orb.y < -50 || orb.y > 650) {
+          state.orbs.splice(i, 1);
+        }
+      }
+
+      state.powerupSpawnTimer -= dt;
+      if (state.powerupSpawnTimer <= 0) {
+          state.powerupSpawnTimer = 10 + Math.random() * 5;
+          const puTypes = ['shield', 'energy', 'power'];
+          state.powerups.push({
+              x: 50 + Math.random() * 700,
+              y: 50 + Math.random() * 500,
+              radius: 12,
+              type: puTypes[Math.floor(Math.random() * puTypes.length)],
+              bobOffset: Math.random() * Math.PI * 2
+          });
+      }
+
+      // Check if beam intersects powerups
+      if (state.isFiringBeam) {
+        for (let i = state.powerups.length - 1; i >= 0; i--) {
+          const pu = state.powerups[i];
+          const bdist = pointDistToRay(pu.x, pu.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
+          if (bdist < beamHalfWidth + pu.radius) {
+            if (pu.type === 'shield') {
+              state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
+            } else if (pu.type === 'energy') {
+              state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
+            } else if (pu.type === 'power') {
+              state.core.powerBoostTimer = 10;
+            }
+            createExplosion(pu.x, pu.y, '#ffffff');
+            state.powerups.splice(i, 1);
+          }
+        }
+      }
+
+      if (!state.p2.alive) {
+        state.p2.respawnTimer -= dt;
+        if (state.p2.respawnTimer <= 0) {
+          state.p2.alive = true;
+          const edge = Math.floor(Math.random() * 4);
+          if (edge === 0) { state.p2.x = Math.random() * 800; state.p2.y = 30; }
+          else if (edge === 1) { state.p2.x = 800 - 30; state.p2.y = Math.random() * 600; }
+          else if (edge === 2) { state.p2.x = Math.random() * 800; state.p2.y = 600 - 30; }
+          else { state.p2.x = 30; state.p2.y = Math.random() * 600; }
+          state.p2.vx = 0;
+          state.p2.vy = 0;
+          state.p2.invincibilityTimer = 3;
+        }
+      } else {
+        if (state.p2.invincibilityTimer > 0) state.p2.invincibilityTimer -= dt;
+        if (state.p2.speedBoostTimer > 0) state.p2.speedBoostTimer -= dt;
+        if (state.p2.powerBoostTimer > 0) state.p2.powerBoostTimer -= dt;
+
+        for (let i = state.powerups.length - 1; i >= 0; i--) {
+            const pu = state.powerups[i];
+            if (Math.hypot(state.p2.x - pu.x, state.p2.y - pu.y) < state.p2.radius + pu.radius) {
+                if (pu.type === 'shield') state.p2.shield += 1;
+                else if (pu.type === 'energy') state.p2.speedBoostTimer = 5;
+                else if (pu.type === 'power') state.p2.powerBoostTimer = 10;
+                createExplosion(pu.x, pu.y, '#ffffff');
+                state.powerups.splice(i, 1);
+            }
+        }
+
+        let ax = 0, ay = 0;
+        const accel = state.p2.speedBoostTimer > 0 ? 4000 : 2500;
+        if (keys['w']) ay -= accel;
+        if (keys['s']) ay += accel;
+        if (keys['a']) ax -= accel;
+        if (keys['d']) ax += accel;
+
+        if (state.p2.invincibilityTimer <= 0) {
+          // Laser beam collision with Player 2
+          if (state.isFiringBeam) {
+            const bdist = pointDistToRay(state.p2.x, state.p2.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
+            if (bdist < beamHalfWidth + state.p2.radius) {
+              if (state.p2.shield > 0) {
+                state.p2.shield -= 1;
+                state.p2.invincibilityTimer = 1.5;
+                state.p2.vx += beamDirX * 600;
+                state.p2.vy += beamDirY * 600;
+                createExplosion(state.p2.x, state.p2.y, '#06b6d4');
+              } else {
+                state.p2.alive = false;
+                state.p2.respawnTimer = 3;
+                createExplosion(state.p2.x, state.p2.y, '#ef4444');
+              }
+            }
+          }
+        }
+
+        if (state.p2.alive) {
+          state.p2.vx += ax * dt;
+          state.p2.vy += ay * dt;
+          state.p2.vx *= Math.exp(-10 * dt);
+          state.p2.vy *= Math.exp(-10 * dt);
+
+          state.p2.x += state.p2.vx * dt;
+          state.p2.y += state.p2.vy * dt;
+
+          state.p2.x = Math.max(state.p2.radius, Math.min(800 - state.p2.radius, state.p2.x));
+          state.p2.y = Math.max(state.p2.radius, Math.min(600 - state.p2.radius, state.p2.y));
+
+          if (state.p2.shootCooldown > 0) state.p2.shootCooldown -= dt;
+          if (keys['space'] && state.p2.shootCooldown <= 0) {
+            const isLaser = state.p2.powerBoostTimer > 0;
+            state.p2.shootCooldown = isLaser ? 0.12 : 0.35;
+            const angle = Math.atan2(state.core.y - state.p2.y, state.core.x - state.p2.x);
+            const speed = isLaser ? 1200 : 600;
+            const spawnDist = state.p2.radius + 6;
+            state.projectiles.push({
+              x: state.p2.x + Math.cos(angle) * spawnDist,
+              y: state.p2.y + Math.sin(angle) * spawnDist,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              radius: isLaser ? 2 : 4,
+              life: 3, 
+              color: isLaser ? '#ef4444' : '#fbbf24',
+              isLaser: isLaser
+            });
+          }
+
+          const cdx = state.core.x - state.p2.x;
+          const cdy = state.core.y - state.p2.y;
+          if (Math.sqrt(cdx * cdx + cdy * cdy) < state.core.radius + state.p2.radius) {
+            damageCore(15);
+            state.p2.alive = false;
+            state.p2.respawnTimer = 3;
+            createExplosion(state.p2.x, state.p2.y, '#22c55e');
+          }
+        }
+      }
+
+      state.rebelSpawnTimer -= dt;
+      if (state.rebelSpawnTimer <= 0) {
+        state.rebelSpawnTimer = 1.0 + Math.random() * 1.5;
+        const edge = Math.floor(Math.random() * 4);
+        let rx, ry;
+        if (edge === 0) { rx = Math.random() * 800; ry = -10; }
+        else if (edge === 1) { rx = 810; ry = Math.random() * 600; }
+        else if (edge === 2) { rx = Math.random() * 800; ry = 610; }
+        else { rx = -10; ry = Math.random() * 600; }
+        state.rebels.push({ x: rx, y: ry, vx: 0, vy: 0, radius: 8 });
+      }
+
+      for (let i = state.rebels.length - 1; i >= 0; i--) {
+        const r = state.rebels[i];
+        const dx = state.core.x - r.x;
+        const dy = state.core.y - r.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const angle = Math.atan2(dy, dx);
+
+        let ax = Math.cos(angle) * 600;
+        let ay = Math.sin(angle) * 600;
+        let crushed = false;
+
+        // Gravity Orbs take out rebels & apply vortex pull
+        state.orbs.forEach(orb => {
+          const odx = orb.x - r.x;
+          const ody = orb.y - r.y;
+          const odist = Math.hypot(odx, ody);
+          if (odist < orb.radius + r.radius + 4) {
+            crushed = true;
+          } else if (odist < 90) {
+            const pullForce = 400 * (1 - odist / 90);
+            const pAngle = Math.atan2(ody, odx);
+            ax += Math.cos(pAngle) * pullForce;
+            ay += Math.sin(pAngle) * pullForce;
+          }
+        });
+
+        // Continuous laser beam hits rebel
+        if (state.isFiringBeam) {
+          const bdist = pointDistToRay(r.x, r.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
+          if (bdist < beamHalfWidth + r.radius) {
+            crushed = true;
+          }
+        }
+
+        if (crushed) {
+          state.rebelsCrushed++;
+          createExplosion(r.x, r.y, '#f472b6');
+          state.rebels.splice(i, 1);
+          continue;
+        }
+
+        r.vx += ax * dt;
+        r.vy += ay * dt;
+        r.vx *= Math.exp(-5 * dt);
+        r.vy *= Math.exp(-5 * dt);
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+
+        if (dist < state.core.radius + r.radius) {
+          damageCore(5);
+          createExplosion(r.x, r.y, '#f472b6');
+          state.rebels.splice(i, 1);
+        }
+      }
+
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const p = state.projectiles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+
+        let ax = 0, ay = 0, crushed = false;
+
+        // Gravity Orbs vaporize projectiles
+        state.orbs.forEach(orb => {
+          const odx = orb.x - p.x;
+          const ody = orb.y - p.y;
+          const odist = Math.hypot(odx, ody);
+          if (odist < orb.radius + p.radius + 3) {
+            crushed = true;
+          }
+        });
+
+        // Continuous laser beam vaporizes projectile
+        if (state.isFiringBeam) {
+          const bdist = pointDistToRay(p.x, p.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
+          if (bdist < beamHalfWidth + p.radius) {
+            crushed = true;
+          }
+        }
+
+        if (crushed) {
+          createExplosion(p.x, p.y, p.color);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+
+        p.vx += ax * dt;
+        p.vy += ay * dt;
+        p.vx *= Math.exp(-0.5 * dt);
+        p.vy *= Math.exp(-0.5 * dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        const cdx = state.core.x - p.x;
+        const cdy = state.core.y - p.y;
+        if (Math.sqrt(cdx * cdx + cdy * cdy) < state.core.radius + p.radius) {
+          damageCore(p.isLaser ? 5 : 2);
+          createExplosion(p.x, p.y, p.color);
+          state.projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+        else {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.alpha = Math.max(0, p.life / p.maxLife);
+        }
+      }
+
+      // RENDER
+      ctx.fillStyle = '#050505';
+      ctx.fillRect(0, 0, 800, 600);
+
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.05)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i <= 800; i += 40) { ctx.moveTo(i, 0); ctx.lineTo(i, 600); }
+      for (let i = 0; i <= 600; i += 40) { ctx.moveTo(0, i); ctx.lineTo(800, i); }
+      ctx.stroke();
+
+      ctx.globalCompositeOperation = 'screen';
+
+      // Render Gravity Orbs
+      state.orbs.forEach(orb => {
+        const pulseScale = 1 + Math.sin(orb.pulse) * 0.12;
+        const effRadius = orb.radius * pulseScale;
+
+        // Outer singularity distortion aura
+        const grad = ctx.createRadialGradient(orb.x, orb.y, 2, orb.x, orb.y, effRadius * 2.6);
+        grad.addColorStop(0, orb.isBoosted ? 'rgba(244, 114, 182, 0.7)' : 'rgba(168, 85, 247, 0.65)');
+        grad.addColorStop(0.6, orb.isBoosted ? 'rgba(219, 39, 119, 0.25)' : 'rgba(147, 51, 234, 0.2)');
+        grad.addColorStop(1, 'rgba(147, 51, 234, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, effRadius * 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Singularity Core
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = orb.isBoosted ? '#f472b6' : '#c084fc';
+        ctx.fillStyle = orb.isBoosted ? '#be185d' : '#6b21a8';
+        ctx.strokeStyle = orb.isBoosted ? '#fbcfe8' : '#e9d5ff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, effRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bright inner core
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#ffffff';
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, effRadius * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+
+      // Render Continuous Laser Beam if active
+      if (state.isFiringBeam) {
+        const endX = state.core.x + beamDirX * beamLength;
+        const endY = state.core.y + beamDirY * beamLength;
+
+        // Outer glow
+        ctx.shadowBlur = isCorePowerBoosted ? 35 : 20;
+        ctx.shadowColor = '#ef4444';
+        ctx.strokeStyle = isCorePowerBoosted ? 'rgba(239, 68, 68, 0.6)' : 'rgba(239, 68, 68, 0.45)';
+        ctx.lineWidth = beamHalfWidth * 2;
+        ctx.beginPath();
+        ctx.moveTo(state.core.x, state.core.y);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        // Core bright beam
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = isCorePowerBoosted ? '#f87171' : '#ef4444';
+        ctx.strokeStyle = isCorePowerBoosted ? '#fca5a5' : '#f87171';
+        ctx.lineWidth = isCorePowerBoosted ? 16 : 8;
+        ctx.beginPath();
+        ctx.moveTo(state.core.x, state.core.y);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        // Intense white plasma center
+        ctx.shadowBlur = 5;
+        ctx.shadowColor = '#ffffff';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = isCorePowerBoosted ? 6 : 3;
+        ctx.beginPath();
+        ctx.moveTo(state.core.x, state.core.y);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+
+      ctx.shadowBlur = 30;
+      ctx.shadowColor = '#ef4444';
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath(); ctx.arc(state.core.x, state.core.y, state.core.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ef4444';
+      ctx.stroke();
+
+      if (state.core.shield > 0) {
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = '#06b6d4';
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(state.core.x, state.core.y, state.core.radius + 12, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 0.2;
+          ctx.fillStyle = '#22d3ee';
+          ctx.fill();
+          ctx.globalAlpha = 1.0;
+      }
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#333';
+      ctx.fillRect(state.core.x - 30, state.core.y - state.core.radius - 20, 60, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(state.core.x - 30, state.core.y - state.core.radius - 20, 60 * (Math.max(0, state.core.hp) / state.core.maxHp), 6);
+
+      state.projectiles.forEach(p => {
+        if (p.isLaser) {
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = '#ef4444';
+          ctx.strokeStyle = '#f87171';
+          ctx.lineWidth = 3.5;
+          const pSpeed = Math.hypot(p.vx, p.vy) || 1;
+          const pDirX = p.vx / pSpeed;
+          const pDirY = p.vy / pSpeed;
+          const laserLen = 16;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - pDirX * laserLen, p.y - pDirY * laserLen);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - pDirX * (laserLen * 0.65), p.y - pDirY * (laserLen * 0.65));
+          ctx.stroke();
+        } else {
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#fbbf24'; ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = '#db2777';
+      ctx.fillStyle = '#9d174d';
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 2;
+      state.rebels.forEach(r => {
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+
+      if (state.p2.alive) {
+        ctx.shadowBlur = 20;
+        let fill = '#166534';
+        let stroke = state.p2.speedBoostTimer > 0 ? '#fde047' : '#4ade80';
+        if (state.p2.invincibilityTimer > 0) {
+          if (Math.floor(time / 150) % 2 === 0) {
+            fill = '#ffffff'; stroke = '#ffffff';
+          }
+        }
+        ctx.shadowColor = stroke;
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(state.p2.x, state.p2.y, state.p2.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        if (state.p2.shield > 0) {
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#06b6d4';
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(state.p2.x, state.p2.y, state.p2.radius + 6, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        const targetAngle = Math.atan2(state.core.y - state.p2.y, state.core.x - state.p2.x);
+        ctx.beginPath();
+        ctx.moveTo(state.p2.x, state.p2.y);
+        ctx.lineTo(state.p2.x + Math.cos(targetAngle) * 20, state.p2.y + Math.sin(targetAngle) * 20);
+        ctx.stroke();
+      }
+
+      state.powerups.forEach(pu => {
+          pu.bobOffset += dt * 3;
+          const yOff = Math.sin(pu.bobOffset) * 5;
+          ctx.shadowBlur = 15;
+          if (pu.type === 'shield') {
+              ctx.shadowColor = '#06b6d4'; ctx.fillStyle = '#22d3ee';
+          } else if (pu.type === 'energy') {
+              ctx.shadowColor = '#eab308'; ctx.fillStyle = '#fde047';
+          } else if (pu.type === 'power') {
+              ctx.shadowColor = '#ef4444'; ctx.fillStyle = '#f87171';
+          }
+          ctx.beginPath();
+          ctx.arc(pu.x, pu.y + yOff, pu.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(pu.x, pu.y + yOff, 4, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.shadowBlur = 5;
+      state.particles.forEach(p => {
+        ctx.globalAlpha = p.alpha;
+        ctx.shadowColor = p.color;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1.0;
+      ctx.shadowBlur = 0;
+
+      // HUD updates via DOM
+      const healthEl = document.getElementById('coreHealthBar');
+      if (healthEl) healthEl.style.width = `${Math.max(0, state.core.hp)}%`;
+
+      const shieldEl = document.getElementById('coreShieldBar');
+      if (shieldEl) shieldEl.style.width = `${Math.max(0, (state.core.shield / state.core.maxShield) * 100)}%`;
+
+      const beamBarEl = document.getElementById('tyrantBeamBar');
+      if (beamBarEl) {
+        if (state.isFiringBeam && state.beamEnergy <= 0) {
+          beamBarEl.style.width = '100%';
+          beamBarEl.className = "h-full bg-red-600 animate-pulse transition-all duration-75";
+        } else {
+          beamBarEl.style.width = `${Math.max(0, state.beamEnergy)}%`;
+          if (state.beamCooldownTimer > 0) {
+            beamBarEl.className = "h-full bg-gradient-to-r from-red-700 to-amber-600 opacity-60 transition-all duration-75";
+          } else {
+            beamBarEl.className = "h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all duration-75";
+          }
+        }
+      }
+
+      const tyrantStatusEl = document.getElementById('tyrantStatusText');
+      if (tyrantStatusEl) {
+        if (state.core.powerBoostTimer > 0) {
+          tyrantStatusEl.innerText = `WIDE BEAM (${Math.ceil(state.core.powerBoostTimer)}s)`;
+          tyrantStatusEl.className = "text-[9px] text-red-400 font-bold animate-pulse";
+        } else if (state.isFiringBeam && state.beamEnergy <= 0) {
+          tyrantStatusEl.innerText = `OVERHEAT: CORE BLEED (-4 HP/s)`;
+          tyrantStatusEl.className = "text-[9px] text-red-500 font-black animate-pulse";
+        } else if (state.beamCooldownTimer > 0) {
+          tyrantStatusEl.innerText = `COOLDOWN (${state.beamCooldownTimer.toFixed(1)}s)`;
+          tyrantStatusEl.className = "text-[9px] text-amber-400 font-bold";
+        } else {
+          tyrantStatusEl.innerText = `${Math.ceil(state.beamEnergy)}%`;
+          tyrantStatusEl.className = "text-[9px] text-neutral-400";
+        }
+      }
+
+      const orbTextEl = document.getElementById('tyrantOrbText');
+      if (orbTextEl) {
+        if (state.orbCharges >= state.maxOrbCharges) {
+          orbTextEl.innerText = `${state.orbCharges} / ${state.maxOrbCharges} (READY)`;
+          orbTextEl.className = "text-[9px] text-purple-300 font-bold";
+        } else {
+          const remainingSec = (1.5 - state.orbRechargeProgress).toFixed(1);
+          orbTextEl.innerText = `${state.orbCharges} / ${state.maxOrbCharges} (+1 in ${remainingSec}s)`;
+          orbTextEl.className = "text-[9px] text-purple-400 font-medium";
+        }
+      }
+
+      const orbPipsEl = document.getElementById('tyrantOrbPips');
+      if (orbPipsEl) {
+        let pipsHtml = '';
+        for (let i = 0; i < state.maxOrbCharges; i++) {
+          if (i < state.orbCharges) {
+            pipsHtml += `<div class="h-full rounded-sm bg-gradient-to-t from-purple-600 to-fuchsia-400 shadow-[0_0_6px_rgba(168,85,247,0.8)]"></div>`;
+          } else if (i === state.orbCharges) {
+            const pct = Math.min(100, Math.floor((state.orbRechargeProgress / 1.5) * 100));
+            pipsHtml += `<div class="h-full rounded-sm bg-neutral-800 border border-purple-900/60 overflow-hidden relative"><div class="h-full bg-purple-500/70" style="width:${pct}%"></div></div>`;
+          } else {
+            pipsHtml += `<div class="h-full rounded-sm bg-neutral-800/80 border border-neutral-700/40"></div>`;
+          }
+        }
+        orbPipsEl.innerHTML = pipsHtml;
+      }
+
+      const timerEl = document.getElementById('gameTimer');
+      if (timerEl) timerEl.innerText = `00:${Math.ceil(state.timeLeft).toString().padStart(2, '0')}`;
+
+      const scoreEl = document.getElementById('crushedScore');
+      if (scoreEl) scoreEl.innerText = state.rebelsCrushed.toString();
+
+      const p2StatusEl = document.getElementById('p2Status');
+      if (p2StatusEl) {
+        if (state.p2.alive) {
+          let statusText = 'REBEL STATUS: ACTIVE';
+          let statusClass = 'text-cyan-400 border-cyan-500/30';
+          
+          if (state.p2.invincibilityTimer > 0) {
+            statusText = `REBEL STATUS: PROTECTED (${Math.ceil(state.p2.invincibilityTimer)}s)`;
+          }
+          if (state.p2.speedBoostTimer > 0) {
+            statusText += ' [SPEED BOOST]';
+            statusClass = 'text-yellow-400 border-yellow-500/30';
+          }
+          if (state.p2.powerBoostTimer > 0) {
+            statusText += ' [LASER ACTIVE]';
+            statusClass = 'text-red-400 border-red-500/30';
+          }
+          if (state.p2.shield > 0) {
+            statusText += ` [SHIELDS: ${state.p2.shield}]`;
+            statusClass = 'text-blue-400 border-blue-500/30';
+          }
+          p2StatusEl.innerText = statusText;
+          p2StatusEl.className = `absolute bottom-4 left-4 text-[11px] bg-black/50 p-2 border ${statusClass}`;
+        } else {
+          p2StatusEl.innerText = `REBEL STATUS: RESPAWNING (${Math.ceil(state.p2.respawnTimer)}s)`;
+          p2StatusEl.className = 'absolute bottom-4 left-4 text-[11px] bg-black/50 p-2 border border-neutral-500/30 text-neutral-400';
+        }
+      }
+
+      animationFrameId = requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>
+
