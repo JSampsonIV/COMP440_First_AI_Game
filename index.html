@@ -6,7 +6,7 @@
   <title>Asymmetric Uprising</title>
   <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
   <style>
-    body { margin: 0; background-color: #0a0a0a; overflow: hidden; }
+    body { margin: 0; background-color: #0a0a0a; overflow: hidden; user-select: none; }
     canvas { cursor: crosshair; outline: none; }
   </style>
 </head>
@@ -15,31 +15,49 @@
     <div class="w-[1024px] h-[768px] flex flex-col items-center justify-between overflow-hidden p-4">
       
       <!-- Top Bar -->
-      <div class="w-full flex justify-between items-center bg-neutral-900/50 p-3.5 rounded-xl border border-neutral-800 shadow-lg gap-4">
+      <div class="w-full flex justify-between items-center bg-neutral-900/60 p-3.5 rounded-xl border border-neutral-800 shadow-lg gap-4">
+        <!-- Core Integrity -->
         <div class="flex flex-col gap-1 w-1/4">
-          <span class="text-[10px] uppercase tracking-widest text-red-500 font-bold">Core Integrity</span>
+          <div class="flex justify-between items-center text-[10px]">
+            <span class="uppercase tracking-widest text-red-500 font-bold">Core Integrity</span>
+            <span id="coreHealthText" class="text-neutral-400 text-[10px] font-bold">100%</span>
+          </div>
           <div class="h-4 bg-neutral-800 rounded-full overflow-hidden border border-red-900/50 relative">
-            <div id="coreHealthBar" class="h-full bg-red-600 transition-all duration-300 absolute top-0 left-0" style="width: 100%"></div>
-            <div id="coreShieldBar" class="h-full bg-cyan-400 transition-all duration-300 absolute top-0 left-0 opacity-80" style="width: 0%"></div>
+            <div id="coreHealthBar" class="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-150 absolute top-0 left-0" style="width: 100%"></div>
+            <div id="coreShieldBar" class="h-full bg-cyan-400 transition-all duration-150 absolute top-0 left-0 opacity-90 shadow-[0_0_10px_rgba(6,182,212,0.8)]" style="width: 0%"></div>
           </div>
         </div>
-        <div class="flex flex-col items-center">
-          <h1 class="text-lg font-black tracking-tighter text-white italic uppercase">Asymmetric Uprising</h1>
-          <div id="gameTimer" class="text-xs text-neutral-400">01:30</div>
+
+        <!-- Center Mission Info -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-lg font-black tracking-tighter text-white italic uppercase">ASYMMETRIC UPRISING</h1>
+            <button id="soundToggleBtn" onclick="toggleSound()" title="Toggle Audio & Music" class="flex items-center gap-1 px-2 py-0.5 bg-neutral-800/90 hover:bg-neutral-700 text-neutral-300 hover:text-white rounded border border-neutral-700 text-[9px] font-mono font-bold transition-all cursor-pointer shadow-sm">
+              <span id="soundIcon">🔊</span>
+              <span id="soundText">AUDIO ON</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-neutral-400">
+            <span>TIMER: <strong id="gameTimer" class="text-white">01:30</strong></span>
+            <span>•</span>
+            <span>CRUSHED: <strong id="crushedScoreTop" class="text-red-400">0</strong></span>
+          </div>
         </div>
+
+        <!-- Right: Weapon Systems -->
         <div class="flex flex-col gap-1.5 w-1/3 items-end">
           <!-- Gravity Orbs Status -->
           <div class="w-full flex justify-between items-center">
-            <span class="text-[9px] uppercase tracking-widest text-purple-400 font-bold">Gravity Orbs</span>
-            <span id="tyrantOrbText" class="text-[9px] text-purple-300">10 / 10</span>
+            <span class="text-[9px] uppercase tracking-widest text-purple-400 font-bold">Gravity Orbs (L-Click) • [SPACE] AOE</span>
+            <span id="tyrantOrbText" class="text-[9px] text-purple-300">25 / 25 (READY)</span>
           </div>
-          <div id="tyrantOrbPips" class="w-full grid grid-cols-10 gap-1 h-2">
-            <!-- 10 pips dynamically updated -->
+          <div id="tyrantOrbPips" class="w-full flex gap-0.5 h-2">
+            <!-- 25 pips dynamically updated -->
           </div>
 
           <!-- Core Laser Status -->
           <div class="w-full flex justify-between items-center mt-0.5">
-            <span class="text-[9px] uppercase tracking-widest text-red-400 font-bold">Core Laser Beam</span>
+            <span class="text-[9px] uppercase tracking-widest text-red-400 font-bold">Core Laser Beam (R-Click)</span>
             <span id="tyrantStatusText" class="text-[9px] text-neutral-400">100%</span>
           </div>
           <div class="h-2 w-full bg-neutral-800 rounded-full overflow-hidden border border-red-900/50 relative">
@@ -52,50 +70,264 @@
       <div class="relative w-[800px] h-[600px] border-4 border-neutral-800 bg-black rounded-sm shadow-[0_0_50px_rgba(0,0,0,1)]">
         <canvas id="gameCanvas" width="800" height="600" class="block cursor-crosshair outline-none"></canvas>
 
-        <!-- Overlays -->
-        <div id="menuOverlay" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center backdrop-blur-sm z-10">
-          <h2 class="text-5xl font-black italic uppercase mb-8 text-white">
-            ASYMMETRIC UPRISING
-          </h2>
-          <button
-            onclick="startGame()"
-            class="px-8 py-4 bg-white text-black font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors cursor-pointer"
-          >
-            Initialize Simulation
-          </button>
+        <!-- Menu Screen (Initial Start) -->
+        <div id="menuOverlay" class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center backdrop-blur-sm z-20">
+          <div class="text-center max-w-md">
+            <div class="inline-block px-3 py-1 bg-red-950/80 border border-red-500/40 text-red-400 text-xs font-bold uppercase tracking-widest rounded-full mb-3">
+              Single-Player Core Defense
+            </div>
+            <h2 class="text-5xl font-black italic uppercase mb-2 text-white tracking-tight">
+              ASYMMETRIC UPRISING
+            </h2>
+            <p class="text-xs text-neutral-400 mb-8 leading-relaxed">
+              Defend the central reactor against an onslaught of evasive, armed rebel strike craft for 90 seconds.
+            </p>
+            <div class="flex flex-col gap-3 items-center">
+              <button
+                id="btnInitSim"
+                onclick="showTutorial()"
+                class="px-8 py-3.5 bg-red-600 hover:bg-red-500 text-white font-black uppercase tracking-widest rounded transition-all cursor-pointer shadow-[0_0_20px_rgba(239,68,68,0.5)] active:scale-95 text-sm"
+              >
+                Initialize Simulation
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div id="gameOverOverlay" class="hidden absolute inset-0 bg-black/90 flex flex-col items-center justify-center text-center p-8 z-50">
-          <h2 id="winTitle" class="text-5xl font-black italic uppercase mb-4 text-white"></h2>
-          <p id="winDesc" class="text-neutral-400 mb-8 font-mono text-center"></p>
-          <button
-            onclick="startGame()"
-            class="px-8 py-4 bg-white text-black font-bold uppercase tracking-widest hover:bg-neutral-200 transition-colors cursor-pointer"
-          >
-            Restart Simulation
-          </button>
+        <!-- Tutorial Screen (Briefing) -->
+        <div id="tutorialOverlay" class="hidden absolute inset-0 bg-black/95 flex flex-col items-center justify-between p-4 backdrop-blur-md z-30 overflow-y-auto">
+          <div class="w-full flex items-center justify-between border-b border-neutral-800 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+              <h3 class="text-sm font-black italic uppercase tracking-wider text-white">TACTICAL BRIEFING // CORE DEFENDER</h3>
+            </div>
+            <span class="text-[10px] text-red-400 font-mono font-bold">SURVIVE 90s // FINAL 30s SURGE</span>
+          </div>
+
+          <div class="flex flex-col gap-2.5 w-full my-1.5 text-left">
+            <!-- Weapon Systems (3 Columns) -->
+            <div class="grid grid-cols-3 gap-2">
+              <!-- Weapon 1: Gravity Orbs -->
+              <div class="bg-neutral-900/80 border border-purple-900/50 p-2 rounded flex flex-col justify-between gap-1">
+                <div>
+                  <div class="flex items-center gap-1.5 mb-1">
+                    <span class="w-4 h-4 rounded-full bg-purple-600 flex items-center justify-center text-[9px] font-bold text-white shadow-[0_0_8px_rgba(168,85,247,0.8)]">L</span>
+                    <span class="text-[11px] font-bold text-purple-400 uppercase tracking-wide">Gravity Orbs</span>
+                  </div>
+                  <p class="text-[9px] text-neutral-300 leading-snug">
+                    High-velocity piercing singularities that vacuum nearby craft and vaporize all incoming enemy munitions.
+                  </p>
+                </div>
+                <div class="text-[8px] text-purple-300 bg-purple-950/60 px-1.5 py-0.5 rounded border border-purple-800/40">
+                  Left Click • 25 Charges • 1 / 0.5s
+                </div>
+              </div>
+
+              <!-- Weapon 2: Core Laser Beam -->
+              <div class="bg-neutral-900/80 border border-red-900/50 p-2 rounded flex flex-col justify-between gap-1">
+                <div>
+                  <div class="flex items-center gap-1.5 mb-1">
+                    <span class="w-4 h-4 rounded-full bg-red-600 flex items-center justify-center text-[9px] font-bold text-white shadow-[0_0_8px_rgba(239,68,68,0.8)]">R</span>
+                    <span class="text-[11px] font-bold text-red-400 uppercase tracking-wide">Core Laser Beam</span>
+                  </div>
+                  <p class="text-[9px] text-neutral-300 leading-snug">
+                    Zero-delay thermal beam. <strong class="text-pink-300">Instantly kills Interceptors</strong> and melts armored hull integrity.
+                  </p>
+                </div>
+                <div class="text-[8px] text-red-300 bg-red-950/60 px-1.5 py-0.5 rounded border border-red-800/40">
+                  Hold Right Click • Overheat HP Bleed
+                </div>
+              </div>
+
+              <!-- Weapon 3: AOE Shockwave Pulse -->
+              <div class="bg-neutral-900/80 border border-fuchsia-900/50 p-2 rounded flex flex-col justify-between gap-1">
+                <div>
+                  <div class="flex items-center gap-1.5 mb-1">
+                    <span class="w-4 h-4 rounded bg-fuchsia-600 flex items-center justify-center text-[8px] font-bold text-white shadow-[0_0_8px_rgba(217,70,239,0.8)]">SPC</span>
+                    <span class="text-[11px] font-bold text-fuchsia-400 uppercase tracking-wide">AOE Shockwave</span>
+                  </div>
+                  <p class="text-[9px] text-neutral-300 leading-snug">
+                    Releases a massive 360° expanding thermal wave that wipes out enemy missiles and deals heavy damage to all strike craft.
+                  </p>
+                </div>
+                <div class="text-[8px] text-fuchsia-300 bg-fuchsia-950/60 px-1.5 py-0.5 rounded border border-fuchsia-800/40">
+                  Spacebar • Costs 10 Gravity Orbs
+                </div>
+              </div>
+            </div>
+
+            <!-- Enemy Rebels Classes (3 Columns with Actual Unit SVG Previews) -->
+            <div class="bg-neutral-900/80 border border-neutral-800 p-2.5 rounded-lg flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-red-400 uppercase tracking-wide">Rebel Fleet Classes (Escalating Wave Intensity)</span>
+                <span class="text-[9px] text-neutral-400">Spawn rate accelerates toward T-0s</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 mt-0.5">
+                <!-- Interceptor Card -->
+                <div class="bg-neutral-950/70 p-2 rounded border border-pink-900/40 flex flex-col gap-1">
+                  <!-- Visual Unit Image Preview -->
+                  <div class="w-full h-12 bg-black/80 rounded border border-neutral-800/60 flex items-center justify-center p-1 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[radial-gradient(#db277715_1px,transparent_1px)] [background-size:8px_8px] opacity-40"></div>
+                    <svg viewBox="0 0 100 70" class="w-full h-full drop-shadow-[0_0_8px_rgba(219,39,119,0.8)]">
+                      <!-- Engine plumes -->
+                      <polygon points="34,28 12,30 34,32" fill="#f472b6" opacity="0.95" />
+                      <polygon points="34,38 12,40 34,42" fill="#f472b6" opacity="0.95" />
+                      <!-- Main Fuselage & Swept Wings -->
+                      <path d="M 76 35 L 56 28 L 38 14 L 32 24 L 36 35 L 32 46 L 38 56 L 56 42 Z" fill="#831843" stroke="#f472b6" stroke-width="2.5" />
+                      <!-- Pilot Cockpit HUD -->
+                      <ellipse cx="58" cy="35" rx="5" ry="2.5" fill="#fde047" />
+                      <!-- Wingtip Nav Strobes -->
+                      <rect x="36" y="13" width="3" height="3" fill="#38bdf8" />
+                      <rect x="36" y="54" width="3" height="3" fill="#ef4444" />
+                    </svg>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-pink-400">Interceptor</span>
+                    <span class="text-[8px] bg-pink-950/60 text-pink-300 px-1 rounded border border-pink-800/30">1 HP • Agile</span>
+                  </div>
+                  <p class="text-[8.5px] text-neutral-400 leading-tight">
+                    High speed strafe-fighter. <strong class="text-pink-300">Instantly dies to Core Laser</strong>.
+                  </p>
+                </div>
+
+                <!-- Demolition Bomber Card -->
+                <div class="bg-neutral-950/70 p-2 rounded border border-orange-900/40 flex flex-col gap-1">
+                  <!-- Visual Unit Image Preview -->
+                  <div class="w-full h-12 bg-black/80 rounded border border-neutral-800/60 flex items-center justify-center p-1 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[radial-gradient(#ea580c15_1px,transparent_1px)] [background-size:8px_8px] opacity-40"></div>
+                    <svg viewBox="0 0 100 70" class="w-full h-full drop-shadow-[0_0_8px_rgba(249,115,22,0.8)]">
+                      <!-- Ramjet exhaust plumes -->
+                      <polygon points="30,24 8,26 30,28" fill="#fb923c" opacity="0.95" />
+                      <polygon points="30,42 8,44 30,46" fill="#fb923c" opacity="0.95" />
+                      <!-- Armored Delta-Wedge Hull -->
+                      <polygon points="76,35 50,14 26,16 34,35 26,54 50,56" fill="#7c2d12" stroke="#fb923c" stroke-width="2.5" />
+                      <!-- Hazard caution stripes on wings -->
+                      <line x1="46" y1="20" x2="36" y2="28" stroke="#fde047" stroke-width="2" />
+                      <line x1="46" y1="50" x2="36" y2="42" stroke="#fde047" stroke-width="2" />
+                      <!-- Ventral revolving bomb bay -->
+                      <circle cx="50" cy="35" r="5" fill="#ffedd5" stroke="#f97316" stroke-width="2" />
+                    </svg>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-orange-400">Demolition Bomber</span>
+                    <span class="text-[8px] bg-orange-950/60 text-orange-300 px-1 rounded border border-orange-800/30">2.5 HP • Siege</span>
+                  </div>
+                  <p class="text-[8.5px] text-neutral-400 leading-tight">
+                    Fires heavy demolition warheads that deal massive explosive blast damage.
+                  </p>
+                </div>
+
+                <!-- Armored Juggernaut Card -->
+                <div class="bg-neutral-950/70 p-2 rounded border border-sky-900/40 flex flex-col gap-1">
+                  <!-- Visual Unit Image Preview -->
+                  <div class="w-full h-12 bg-black/80 rounded border border-neutral-800/60 flex items-center justify-center p-1 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[radial-gradient(#0284c715_1px,transparent_1px)] [background-size:8px_8px] opacity-40"></div>
+                    <svg viewBox="0 0 100 70" class="w-full h-full drop-shadow-[0_0_10px_rgba(56,189,248,0.8)]">
+                      <!-- Triple Ion Drive Thrusters -->
+                      <polygon points="26,25 6,26 26,27" fill="#38bdf8" opacity="0.95" />
+                      <polygon points="26,34 2,35 26,36" fill="#38bdf8" opacity="0.95" />
+                      <polygon points="26,43 6,44 26,45" fill="#38bdf8" opacity="0.95" />
+                      <!-- Heavy Dreadnought Hull & Prow Blade -->
+                      <polygon points="80,35 62,25 54,12 28,14 22,24 28,35 22,46 28,56 54,58 62,45" fill="#082f49" stroke="#38bdf8" stroke-width="2.5" />
+                      <!-- Dual Heavy Rail-Cannon Sponsons -->
+                      <rect x="52" y="9" width="10" height="4" fill="#0284c7" />
+                      <rect x="58" y="10" width="5" height="2" fill="#bae6fd" />
+                      <rect x="52" y="57" width="10" height="4" fill="#0284c7" />
+                      <rect x="58" y="58" width="5" height="2" fill="#bae6fd" />
+                      <!-- Command Bridge & Citadel Reactor -->
+                      <circle cx="48" cy="35" r="5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5" />
+                    </svg>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-sky-400">Armored Juggernaut</span>
+                    <span class="text-[8px] bg-sky-950/60 text-sky-300 px-1 rounded border border-sky-800/30">6 HP • Dreadnought</span>
+                  </div>
+                  <p class="text-[8.5px] text-neutral-400 leading-tight">
+                    Massive armored hull. Fires twin heavy plasma lances.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Powerups & Escalation Note -->
+            <div class="bg-neutral-900/80 border border-neutral-800 px-2.5 py-1.5 rounded-lg flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <span class="text-[9px] font-bold text-yellow-400 uppercase">Power Nodes:</span>
+                <span class="text-[8.5px] text-cyan-400">● Cyan (+Shield)</span>
+                <span class="text-[8.5px] text-yellow-400">● Yellow (+HP)</span>
+                <span class="text-[8.5px] text-red-400">● Red (3-Way Orbs & Super Beam)</span>
+              </div>
+              <span class="text-[8.5px] text-neutral-500 font-mono">Shoot nodes with Laser or Orbs</span>
+            </div>
+          </div>
+
+          <div class="w-full flex justify-between items-center pt-2 border-t border-neutral-800">
+            <span class="text-[9px] text-neutral-400">L-Click: Gravity Orbs • R-Click: Laser • Spacebar: AOE Wave (10 Orbs)</span>
+            <button
+              id="btnStartGame"
+              onclick="startGame()"
+              class="px-8 py-2.5 bg-red-600 hover:bg-red-500 text-white font-black uppercase tracking-widest rounded transition-all cursor-pointer shadow-[0_0_20px_rgba(239,68,68,0.6)] active:scale-95 text-xs"
+            >
+              ENGAGE SIMULATION // START
+            </button>
+          </div>
         </div>
 
-        <!-- P2 Status -->
-        <div id="p2Status" class="hidden absolute bottom-4 left-4 text-[11px] bg-black/50 p-2 border border-cyan-500/30 text-cyan-400">
-          REBEL STATUS: ACTIVE
+        <!-- Game Over Screen -->
+        <div id="gameOverOverlay" class="hidden absolute inset-0 bg-black/90 flex flex-col items-center justify-center text-center p-8 z-40 backdrop-blur-sm">
+          <div id="winBadge" class="inline-block px-3 py-1 bg-red-950/80 border border-red-500/40 text-red-400 text-xs font-bold uppercase tracking-widest rounded-full mb-3">
+            SIMULATION TERMINATED
+          </div>
+          <h2 id="winTitle" class="text-5xl font-black italic uppercase mb-2 text-white tracking-tight"></h2>
+          <p id="winDesc" class="text-neutral-400 mb-6 font-mono text-center text-xs max-w-md leading-relaxed"></p>
+          
+          <div class="bg-neutral-900/80 border border-neutral-800 p-4 rounded-lg mb-6 flex gap-6 text-xs text-left">
+            <div>
+              <span class="text-neutral-500 block">Rebels Crushed:</span>
+              <strong id="finalScore" class="text-lg text-white font-bold">0</strong>
+            </div>
+            <div>
+              <span class="text-neutral-500 block">Survival Time:</span>
+              <strong id="finalTime" class="text-lg text-white font-bold">0s</strong>
+            </div>
+            <div>
+              <span class="text-neutral-500 block">Core Integrity:</span>
+              <strong id="finalHp" class="text-lg text-red-400 font-bold">0%</strong>
+            </div>
+          </div>
+
+          <div class="flex gap-4">
+            <button
+              onclick="startGame()"
+              class="px-7 py-3.5 bg-red-600 hover:bg-red-500 text-white font-bold uppercase tracking-widest rounded transition-all cursor-pointer shadow-[0_0_20px_rgba(239,68,68,0.4)] text-xs"
+            >
+              Play Again
+            </button>
+            <button
+              onclick="showTutorial()"
+              class="px-6 py-3.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold uppercase tracking-widest rounded transition-all cursor-pointer text-xs"
+            >
+              Briefing / Guide
+            </button>
+          </div>
+        </div>
+
+        <!-- HUD Notification badge -->
+        <div id="hudNotice" class="hidden absolute top-4 left-1/2 -translate-x-1/2 text-xs bg-black/70 px-4 py-1.5 rounded-full border border-red-500/40 text-red-300 font-bold uppercase tracking-wider animate-pulse z-10">
+          POWER BOOST ACTIVE
         </div>
       </div>
 
       <!-- Bottom Bar -->
-      <div class="w-full flex justify-between items-end bg-neutral-900/30 p-4 rounded-xl border border-neutral-800/50 text-[10px] text-neutral-500 uppercase tracking-widest">
-        <div class="flex flex-col gap-1">
-          <span class="text-red-500 font-bold">Player 1: The Tyrant (Mouse)</span>
-          <span>L-Click: Fire Gravity Orb (10 Charges)</span>
-          <span>Hold R-Click: Continuous Core Laser</span>
+      <div class="w-full flex justify-between items-center bg-neutral-900/40 px-5 py-3 rounded-xl border border-neutral-800/50 text-[10px] text-neutral-400 uppercase tracking-widest">
+        <div class="flex items-center gap-4">
+          <span class="text-red-500 font-bold">Core Controls:</span>
+          <span><strong class="text-purple-400">Left Click:</strong> Gravity Orb</span>
+          <span><strong class="text-red-400">Hold Right Click:</strong> Core Laser</span>
+          <span><strong class="text-fuchsia-400">Spacebar:</strong> AOE Wave (10 Orbs)</span>
         </div>
-        <div class="flex flex-col gap-1 items-center">
-          <span class="text-white">Score: <span id="crushedScore" class="text-white">0</span> Rebels Crushed</span>
-        </div>
-        <div class="flex flex-col gap-1 items-end text-right">
-          <span class="text-cyan-400 font-bold">Player 2: The Hero (Keyboard)</span>
-          <span>WASD: Move | Space: Shoot Core</span>
-          <span class="text-[9px] text-yellow-400">Collect Orbs: Cyan (Shield), Yellow (Heal/Speed), Red (Power/Laser)</span>
+        <div class="flex items-center gap-3">
+          <span class="text-neutral-300">Defend the core for <strong class="text-white">90 seconds</strong> to suppress the uprising</span>
         </div>
       </div>
 
@@ -106,6 +338,739 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     
+    // PROCEDURAL WEB AUDIO SYNTHESIZER ENGINE
+    const SoundFX = {
+      ctx: null,
+      isMuted: false,
+      masterGain: null,
+      laserNodes: null,
+      laserGain: null,
+      laserFilter: null,
+      laserOsc1: null,
+      laserOsc2: null,
+      noiseBuffer: null,
+      surgeAlarmPlayed: false,
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.35, this.ctx.currentTime);
+            this.masterGain.connect(this.ctx.destination);
+            this.generateNoiseBuffer();
+            if (typeof MusicEngine !== 'undefined') {
+              MusicEngine.init(this.ctx);
+            }
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      generateNoiseBuffer() {
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 2;
+        this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = this.noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+      },
+
+      toggleMute() {
+        this.init();
+        this.isMuted = !this.isMuted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.35, this.ctx.currentTime, 0.02);
+        }
+        if (typeof MusicEngine !== 'undefined' && MusicEngine.musicGain && this.ctx) {
+          MusicEngine.musicGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.28, this.ctx.currentTime, 0.02);
+        }
+        const icon = document.getElementById('soundIcon');
+        const text = document.getElementById('soundText');
+        if (icon && text) {
+          icon.innerText = this.isMuted ? '🔇' : '🔊';
+          text.innerText = this.isMuted ? 'AUDIO OFF' : 'AUDIO ON';
+        }
+        if (!this.isMuted) this.playClick();
+        return !this.isMuted;
+      },
+
+      playClick() {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.05);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      },
+
+      playOrbLaunch(isBoosted) {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        
+        // Deep singularity sub-bass drop
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isBoosted ? 360 : 270, now);
+        osc.frequency.exponentialRampToValueAtTime(45, now + 0.28);
+
+        gain.gain.setValueAtTime(isBoosted ? 0.45 : 0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1500, now);
+        filter.frequency.exponentialRampToValueAtTime(120, now + 0.28);
+        filter.Q.setValueAtTime(4, now);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.28);
+
+        if (isBoosted) {
+          const osc2 = this.ctx.createOscillator();
+          const gain2 = this.ctx.createGain();
+          osc2.type = 'sawtooth';
+          osc2.frequency.setValueAtTime(620, now);
+          osc2.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+          gain2.gain.setValueAtTime(0.22, now);
+          gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc2.connect(gain2);
+          gain2.connect(this.masterGain);
+          osc2.start(now);
+          osc2.stop(now + 0.22);
+        }
+      },
+
+      updateLaser(isActive, isOverheated, isBoosted) {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        if (isActive && !this.isMuted) {
+          if (!this.laserNodes) {
+            this.laserOsc1 = this.ctx.createOscillator();
+            this.laserOsc2 = this.ctx.createOscillator();
+            this.laserFilter = this.ctx.createBiquadFilter();
+            this.laserGain = this.ctx.createGain();
+
+            this.laserOsc1.type = 'sawtooth';
+            this.laserOsc2.type = 'square';
+            this.laserOsc1.frequency.setValueAtTime(140, now);
+            this.laserOsc2.frequency.setValueAtTime(144, now);
+
+            this.laserFilter.type = 'bandpass';
+            this.laserFilter.frequency.setValueAtTime(650, now);
+            this.laserFilter.Q.setValueAtTime(3.5, now);
+
+            this.laserGain.gain.setValueAtTime(0.001, now);
+            this.laserGain.gain.exponentialRampToValueAtTime(0.24, now + 0.04);
+
+            this.laserOsc1.connect(this.laserFilter);
+            this.laserOsc2.connect(this.laserFilter);
+            this.laserFilter.connect(this.laserGain);
+            this.laserGain.connect(this.masterGain);
+
+            this.laserOsc1.start(now);
+            this.laserOsc2.start(now);
+            this.laserNodes = true;
+          }
+
+          if (this.laserOsc1 && this.laserOsc2 && this.laserFilter && this.laserGain) {
+            const baseFreq = isOverheated ? 260 : (isBoosted ? 190 : 140);
+            const filterFreq = isOverheated ? 1300 : (isBoosted ? 950 : 650);
+            this.laserOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+            this.laserOsc2.frequency.setTargetAtTime(baseFreq * 1.03, now, 0.04);
+            this.laserFilter.frequency.setTargetAtTime(filterFreq, now, 0.04);
+            this.laserGain.gain.setTargetAtTime(isOverheated ? 0.35 : (isBoosted ? 0.30 : 0.22), now, 0.04);
+          }
+        } else {
+          if (this.laserNodes && this.laserGain) {
+            this.laserGain.gain.setTargetAtTime(0.0001, now, 0.03);
+            const osc1 = this.laserOsc1;
+            const osc2 = this.laserOsc2;
+            setTimeout(() => {
+              try {
+                osc1.stop();
+                osc2.stop();
+              } catch(e) {}
+            }, 80);
+            this.laserNodes = null;
+            this.laserGain = null;
+            this.laserOsc1 = null;
+            this.laserOsc2 = null;
+            this.laserFilter = null;
+          }
+        }
+      },
+
+      playRebelShoot(type) {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+
+        if (type === 'interceptor') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(820, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.09);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'bomber') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else if (type === 'juggernaut') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(360, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+      },
+
+      playExplosion(isHeavy = false, isBomb = false) {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+
+        if (this.noiseBuffer) {
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(isBomb ? 900 : (isHeavy ? 1200 : 1600), now);
+          filter.frequency.exponentialRampToValueAtTime(60, now + (isHeavy ? 0.45 : 0.28));
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(isBomb ? 0.45 : (isHeavy ? 0.35 : 0.22), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (isHeavy ? 0.45 : 0.28));
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          noise.start(now);
+          noise.stop(now + (isHeavy ? 0.45 : 0.28));
+        }
+
+        const osc = this.ctx.createOscillator();
+        const bassGain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isBomb ? 130 : (isHeavy ? 110 : 90), now);
+        osc.frequency.exponentialRampToValueAtTime(25, now + (isHeavy ? 0.38 : 0.22));
+
+        bassGain.gain.setValueAtTime(isBomb ? 0.5 : (isHeavy ? 0.38 : 0.24), now);
+        bassGain.gain.exponentialRampToValueAtTime(0.001, now + (isHeavy ? 0.38 : 0.22));
+
+        osc.connect(bassGain);
+        bassGain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + (isHeavy ? 0.38 : 0.22));
+      },
+
+      playCoreHit(isShield, isBomb) {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+
+        if (isShield) {
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(880, now);
+          osc1.frequency.exponentialRampToValueAtTime(440, now + 0.18);
+          osc2.frequency.setValueAtTime(1320, now);
+          osc2.frequency.exponentialRampToValueAtTime(660, now + 0.18);
+
+          gain.gain.setValueAtTime(isBomb ? 0.4 : 0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(this.masterGain);
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.18);
+          osc2.stop(now + 0.18);
+        } else {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(40, now + 0.25);
+
+          gain.gain.setValueAtTime(isBomb ? 0.5 : 0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      },
+
+      playPowerup(type) {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.055;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        });
+      },
+
+      playSurgeAlert() {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        [0, 0.22, 0.44].forEach((offset, idx) => {
+          const t = now + offset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(idx % 2 === 0 ? 880 : 660, t);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.18);
+        });
+      },
+
+      playVictory() {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const chords = [
+          { freq: 392.00, delay: 0.00, dur: 0.2 },
+          { freq: 523.25, delay: 0.18, dur: 0.2 },
+          { freq: 659.25, delay: 0.36, dur: 0.2 },
+          { freq: 783.99, delay: 0.54, dur: 0.2 },
+          { freq: 1046.50, delay: 0.72, dur: 0.8 }
+        ];
+        chords.forEach(c => {
+          const now = this.ctx.currentTime + c.delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(c.freq, now);
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + c.dur);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + c.dur);
+        });
+      },
+
+      playDefeat() {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(30, now + 0.9);
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.9);
+      },
+
+      playAoeShockwave() {
+        this.init();
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+
+        // Sub-bass detonation boom
+        const osc = this.ctx.createOscillator();
+        const bassGain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
+        bassGain.gain.setValueAtTime(0.45, now);
+        bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(800, now);
+        filter.frequency.exponentialRampToValueAtTime(80, now + 0.45);
+
+        osc.connect(filter);
+        filter.connect(bassGain);
+        bassGain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.45);
+
+        // High resonant energy sweeping ring
+        const osc2 = this.ctx.createOscillator();
+        const sweepGain = this.ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(740, now);
+        osc2.frequency.exponentialRampToValueAtTime(160, now + 0.35);
+        sweepGain.gain.setValueAtTime(0.3, now);
+        sweepGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc2.connect(sweepGain);
+        sweepGain.connect(this.masterGain);
+        osc2.start(now);
+        osc2.stop(now + 0.35);
+      }
+    };
+
+    // ADAPTIVE SUSPENSE SYNTHESIS MUSIC ENGINE
+    const MusicEngine = {
+      ctx: null,
+      musicGain: null,
+      isPlaying: false,
+      step: 0,
+      nextNoteTime: 0,
+      timerId: null,
+      currentBpm: 96,
+
+      // Ambient sub-drone nodes
+      droneOsc1: null,
+      droneOsc2: null,
+      droneFilter: null,
+      droneGain: null,
+
+      init(audioCtx) {
+        this.ctx = audioCtx;
+        if (!this.musicGain && this.ctx) {
+          this.musicGain = this.ctx.createGain();
+          this.musicGain.gain.setValueAtTime(SoundFX.isMuted ? 0 : 0.28, this.ctx.currentTime);
+          this.musicGain.connect(this.ctx.destination);
+        }
+      },
+
+      start() {
+        if (!this.ctx) this.init(SoundFX.ctx);
+        if (!this.ctx) return;
+        this.stop();
+        this.isPlaying = true;
+        this.step = 0;
+        this.nextNoteTime = this.ctx.currentTime + 0.05;
+        this.currentBpm = 96;
+
+        this.startDrone();
+        this.scheduleNotes();
+      },
+
+      stop() {
+        this.isPlaying = false;
+        if (this.timerId) {
+          clearTimeout(this.timerId);
+          this.timerId = null;
+        }
+        this.stopDrone();
+      },
+
+      startDrone() {
+        if (!this.ctx || !this.isPlaying) return;
+        const now = this.ctx.currentTime;
+        try {
+          this.droneOsc1 = this.ctx.createOscillator();
+          this.droneOsc2 = this.ctx.createOscillator();
+          this.droneFilter = this.ctx.createBiquadFilter();
+          this.droneGain = this.ctx.createGain();
+
+          this.droneOsc1.type = 'sawtooth';
+          this.droneOsc2.type = 'triangle';
+          this.droneOsc1.frequency.setValueAtTime(55, now); // A1
+          this.droneOsc2.frequency.setValueAtTime(55.35, now); // Thick stereo chorus detune
+
+          this.droneFilter.type = 'lowpass';
+          this.droneFilter.frequency.setValueAtTime(240, now);
+          this.droneFilter.Q.setValueAtTime(2.5, now);
+
+          this.droneGain.gain.setValueAtTime(0.001, now);
+          this.droneGain.gain.exponentialRampToValueAtTime(0.18, now + 1.2);
+
+          this.droneOsc1.connect(this.droneFilter);
+          this.droneOsc2.connect(this.droneFilter);
+          this.droneFilter.connect(this.droneGain);
+          this.droneGain.connect(this.musicGain);
+
+          this.droneOsc1.start(now);
+          this.droneOsc2.start(now);
+        } catch(e) {}
+      },
+
+      stopDrone() {
+        if (this.droneGain && this.ctx) {
+          const now = this.ctx.currentTime;
+          try {
+            this.droneGain.gain.setTargetAtTime(0.0001, now, 0.2);
+            const o1 = this.droneOsc1;
+            const o2 = this.droneOsc2;
+            setTimeout(() => {
+              try {
+                if (o1) o1.stop();
+                if (o2) o2.stop();
+              } catch(e) {}
+            }, 300);
+          } catch(e) {}
+          this.droneOsc1 = null;
+          this.droneOsc2 = null;
+          this.droneGain = null;
+          this.droneFilter = null;
+        }
+      },
+
+      update(timeLeft, dt) {
+        if (!this.isPlaying || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        let targetBpm = 96;
+        let filterFreq = 260;
+        let droneBaseFreq = 55;
+
+        if (timeLeft <= 30) {
+          // Phase 3: Final Siege Climax (high BPM 144 - 156, aggressive tension)
+          const surgeRatio = Math.max(0, Math.min(1, 1 - (timeLeft / 30)));
+          targetBpm = 144 + surgeRatio * 16;
+          filterFreq = 750 + surgeRatio * 650;
+          droneBaseFreq = 65.4; // C2 / D2 chord tension
+        } else if (timeLeft <= 60) {
+          // Phase 2: Rising Urgency (BPM 116 - 136)
+          const midRatio = Math.max(0, Math.min(1, 1 - ((timeLeft - 30) / 30)));
+          targetBpm = 116 + midRatio * 24;
+          filterFreq = 380 + midRatio * 340;
+          droneBaseFreq = 58.27; // A#1
+        } else {
+          // Phase 1: Suspenseful ambient buildup (BPM 92 - 108)
+          const earlyRatio = Math.max(0, Math.min(1, 1 - ((timeLeft - 60) / 30)));
+          targetBpm = 92 + earlyRatio * 16;
+          filterFreq = 220 + earlyRatio * 140;
+          droneBaseFreq = 55;
+        }
+
+        this.currentBpm = targetBpm;
+        if (this.droneFilter) {
+          this.droneFilter.frequency.setTargetAtTime(filterFreq, now, 0.1);
+        }
+        if (this.droneOsc1 && this.droneOsc2) {
+          this.droneOsc1.frequency.setTargetAtTime(droneBaseFreq, now, 0.2);
+          this.droneOsc2.frequency.setTargetAtTime(droneBaseFreq * 1.008, now, 0.2);
+        }
+      },
+
+      scheduleNotes() {
+        if (!this.isPlaying || !this.ctx) return;
+
+        const lookahead = 0.12;
+        const secondsPer16th = (60 / this.currentBpm) / 4;
+
+        while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
+          this.playStep(this.step, this.nextNoteTime);
+          this.step = (this.step + 1) % 64;
+          this.nextNoteTime += secondsPer16th;
+        }
+
+        this.timerId = setTimeout(() => this.scheduleNotes(), 35);
+      },
+
+      playStep(step, time) {
+        if (!this.ctx || !this.musicGain || SoundFX.isMuted) return;
+
+        const timeLeft = (typeof state !== 'undefined' && state && state.timeLeft != null) ? state.timeLeft : 90;
+        const isPhase3 = timeLeft <= 30;
+        const isPhase2 = timeLeft > 30 && timeLeft <= 60;
+        const isPhase1 = timeLeft > 60;
+
+        const barStep = step % 16;
+        const barIndex = Math.floor(step / 16);
+
+        // 1. Kick / Heartbeat Sub Thump
+        let shouldKick = false;
+        if (isPhase1) {
+          // Heartbeat on beats 1 and 3 (with double thump pattern)
+          shouldKick = (barStep === 0 || barStep === 2 || barStep === 8 || barStep === 10);
+        } else if (isPhase2) {
+          // 4-on-the-floor driving beat + syncopation
+          shouldKick = (barStep === 0 || barStep === 4 || barStep === 8 || barStep === 12 || barStep === 14);
+        } else if (isPhase3) {
+          // High-adrenaline assault beat with rolling kicks
+          shouldKick = (barStep % 2 === 0) || (barStep === 7) || (barStep === 15);
+        }
+
+        if (shouldKick) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const startFreq = isPhase3 ? 150 : 120;
+          osc.frequency.setValueAtTime(startFreq, time);
+          osc.frequency.exponentialRampToValueAtTime(30, time + 0.10);
+          
+          const kickVol = isPhase3 ? 0.32 : (isPhase2 ? 0.25 : 0.18);
+          gain.gain.setValueAtTime(kickVol, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.10);
+
+          osc.connect(gain);
+          gain.connect(this.musicGain);
+          osc.start(time);
+          osc.stop(time + 0.10);
+        }
+
+        // 2. Hi-Hat / Ticking Clock Suspense (Phase 2 & Phase 3)
+        if (isPhase2 || isPhase3) {
+          const isTick = isPhase3 ? (barStep % 2 === 1 || barStep % 4 === 2) : (barStep % 4 === 2 || barStep % 4 === 0);
+          if (isTick && SoundFX.noiseBuffer) {
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = SoundFX.noiseBuffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.setValueAtTime(isPhase3 ? 6200 : 7500, time);
+
+            const gain = this.ctx.createGain();
+            const hatVol = isPhase3 ? 0.12 : 0.07;
+            gain.gain.setValueAtTime(hatVol, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.musicGain);
+            noise.start(time);
+            noise.stop(time + 0.04);
+          }
+        }
+
+        // 3. Dark Synth Bassline (D Minor tension scale)
+        const bassScaleP1 = [73.4, 73.4, 65.4, 73.4, 87.3, 73.4, 77.8, 73.4];
+        const bassScaleP2 = [73.4, 73.4, 87.3, 73.4, 98.0, 87.3, 77.8, 73.4, 65.4, 73.4, 77.8, 87.3, 103.8, 98.0, 87.3, 77.8];
+        const bassScaleP3 = [73.4, 110.0, 87.3, 130.8, 77.8, 116.5, 98.0, 146.8, 73.4, 146.8, 87.3, 155.6, 103.8, 174.6, 98.0, 130.8];
+
+        let playBass = false;
+        let bassFreq = 73.4;
+
+        if (isPhase1) {
+          // Sparse ominous 8th note bass pulses
+          if (barStep % 4 === 0 || barStep === 6 || barStep === 14) {
+            playBass = true;
+            bassFreq = bassScaleP1[(barStep + barIndex * 2) % bassScaleP1.length];
+          }
+        } else if (isPhase2) {
+          // Continuous driving 16th notes
+          playBass = (barStep % 2 === 0) || (barStep === 3 || barStep === 7 || barStep === 11 || barStep === 15);
+          bassFreq = bassScaleP2[(barStep + barIndex * 4) % bassScaleP2.length];
+        } else if (isPhase3) {
+          // Fast rolling 16th notes with octave jumps
+          playBass = true;
+          bassFreq = bassScaleP3[(step) % bassScaleP3.length];
+        }
+
+        if (playBass) {
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = isPhase3 ? 'sawtooth' : (isPhase2 ? 'sawtooth' : 'triangle');
+          osc.frequency.setValueAtTime(bassFreq, time);
+
+          filter.type = 'lowpass';
+          const cutoff = isPhase3 ? 1500 : (isPhase2 ? 850 : 420);
+          filter.frequency.setValueAtTime(cutoff, time);
+          filter.frequency.exponentialRampToValueAtTime(110, time + 0.12);
+          filter.Q.setValueAtTime(isPhase3 ? 3.5 : 2, time);
+
+          const bassVol = isPhase3 ? 0.24 : (isPhase2 ? 0.20 : 0.16);
+          gain.gain.setValueAtTime(bassVol, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.musicGain);
+          osc.start(time);
+          osc.stop(time + 0.12);
+        }
+
+        // 4. Climax Suspense Lead Stabs in Phase 3 (Final Siege)
+        if (isPhase3 && (barStep === 0 || barStep === 6 || barStep === 12)) {
+          const stabOsc1 = this.ctx.createOscillator();
+          const stabOsc2 = this.ctx.createOscillator();
+          const stabGain = this.ctx.createGain();
+          const stabFilter = this.ctx.createBiquadFilter();
+
+          stabOsc1.type = 'sawtooth';
+          stabOsc2.type = 'square';
+
+          const leadNotes = [293.66, 311.13, 349.23, 415.30, 440.00, 311.13];
+          const noteFreq = leadNotes[(barIndex * 3 + Math.floor(barStep / 6)) % leadNotes.length];
+
+          stabOsc1.frequency.setValueAtTime(noteFreq, time);
+          stabOsc2.frequency.setValueAtTime(noteFreq * 1.012, time);
+
+          stabFilter.type = 'bandpass';
+          stabFilter.frequency.setValueAtTime(1300, time);
+          stabFilter.Q.setValueAtTime(2.5, time);
+
+          stabGain.gain.setValueAtTime(0.14, time);
+          stabGain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+
+          stabOsc1.connect(stabFilter);
+          stabOsc2.connect(stabFilter);
+          stabFilter.connect(stabGain);
+          stabGain.connect(this.musicGain);
+
+          stabOsc1.start(time);
+          stabOsc2.start(time);
+          stabOsc1.stop(time + 0.22);
+          stabOsc2.stop(time + 0.22);
+        }
+      }
+    };
+
+    window.toggleSound = () => SoundFX.toggleMute();
+
     let gameState = 'menu';
     let winner = null;
     let animationFrameId;
@@ -114,22 +1079,6 @@
     let mouseX = 400;
     let mouseY = 300;
     let isRightMouseDown = false;
-
-    const keys = {};
-    const handleKeyDown = (e) => {
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        if (e.target === document.body) e.preventDefault();
-      }
-      keys[e.key.toLowerCase()] = true;
-      if (e.code === 'Space') keys['space'] = true;
-    };
-    const handleKeyUp = (e) => {
-      keys[e.key.toLowerCase()] = false;
-      if (e.code === 'Space') keys['space'] = false;
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
 
     canvas.addEventListener('mousemove', (e) => {
       const rect = canvas.getBoundingClientRect();
@@ -142,52 +1091,100 @@
     });
     window.addEventListener('blur', () => {
       isRightMouseDown = false;
+      SoundFX.updateLaser(false, false, false);
     });
+
+    let stars = [];
+    for (let i = 0; i < 90; i++) {
+      stars.push({
+        x: Math.random() * 800,
+        y: Math.random() * 600,
+        size: Math.random() * 1.8 + 0.5,
+        layer: Math.floor(Math.random() * 3),
+        twinkle: Math.random() * Math.PI * 2,
+        speed: 0.5 + Math.random() * 1.5
+      });
+    }
+
+    let shockwaves = [];
+    let debris = [];
 
     let state = {};
 
     function resetState() {
       state = {
-        core: { x: 400, y: 300, hp: 100, maxHp: 100, shield: 0, maxShield: 50, radius: 30, powerBoostTimer: 0 },
-        p2: {
-          x: 100, y: 300, vx: 0, vy: 0, radius: 12,
-          alive: true, respawnTimer: 0, invincibilityTimer: 3, shootCooldown: 0,
-          shield: 0, speedBoostTimer: 0, powerBoostTimer: 0
+        core: { 
+          x: 400, 
+          y: 300, 
+          hp: 100, 
+          maxHp: 100, 
+          shield: 0, 
+          maxShield: 50, 
+          radius: 32, 
+          powerBoostTimer: 0,
+          statorAngle: 0,
+          acceleratorAngle: 0,
+          heartPulse: 0,
+          turretRecoil: 0
         },
         rebelsCrushed: 0,
         timeLeft: 90,
-        orbCharges: 10,
-        maxOrbCharges: 10,
+        orbCharges: 25,
+        maxOrbCharges: 25,
         orbRechargeProgress: 0,
         beamEnergy: 100,
         maxBeamEnergy: 100,
         isFiringBeam: false,
         beamAngle: Math.PI,
-        beamCooldownTimer: 0,
-        wasFiringBeamLastFrame: false,
         orbs: [],
+        aoeWaves: [],
         rebels: [],
         projectiles: [],
         particles: [],
         powerups: [],
-        rebelSpawnTimer: 2,
+        rebelSpawnTimer: 1.2,
         powerupSpawnTimer: 5
       };
+      shockwaves = [];
+      debris = [];
       isRightMouseDown = false;
     }
 
-    function damageCore(amount) {
-        if (state.core.shield > 0) {
-            if (amount > state.core.shield) {
-                amount -= state.core.shield;
-                state.core.shield = 0;
-                state.core.hp -= amount;
-            } else {
-                state.core.shield -= amount;
-            }
+    function damageCore(amount, isBomb = false) {
+      const isShield = state.core.shield > 0;
+      SoundFX.playCoreHit(isShield, isBomb);
+      if (state.core.shield > 0) {
+        if (amount > state.core.shield) {
+          const leftover = amount - state.core.shield;
+          state.core.shield = 0;
+          state.core.hp -= leftover;
         } else {
-            state.core.hp -= amount;
+          state.core.shield -= amount;
         }
+        // Shield impact shockwave
+        shockwaves.push({
+          x: state.core.x,
+          y: state.core.y,
+          r: state.core.radius + 14,
+          maxR: state.core.radius + 36,
+          color: '#22d3ee',
+          life: 0.35,
+          maxLife: 0.35,
+          width: 3
+        });
+      } else {
+        state.core.hp -= amount;
+        shockwaves.push({
+          x: state.core.x,
+          y: state.core.y,
+          r: state.core.radius,
+          maxR: state.core.radius + 45,
+          color: '#ef4444',
+          life: 0.4,
+          maxLife: 0.4,
+          width: 4
+        });
+      }
     }
 
     function pointDistToRay(px, py, x1, y1, dirX, dirY, length) {
@@ -206,6 +1203,7 @@
     }
 
     const handleMouseDown = (e) => {
+      SoundFX.init();
       if (gameState !== 'playing') return;
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
@@ -222,14 +1220,16 @@
       if (e.button === 0) {
         if (state.orbCharges >= 1) {
           state.orbCharges -= 1;
+          state.core.turretRecoil = 5;
           const isBoosted = state.core.powerBoostTimer > 0;
+          SoundFX.playOrbLaunch(isBoosted);
           const baseAngle = Math.atan2(y - state.core.y, x - state.core.x);
-          const speed = isBoosted ? 520 : 420;
+          const speed = isBoosted ? 810 : 660;
           const spawnDist = state.core.radius + 12;
           const orbRadius = isBoosted ? 15 : 13;
 
           const angles = isBoosted 
-            ? [baseAngle - 0.24, baseAngle, baseAngle + 0.24]
+            ? [baseAngle - 0.075, baseAngle, baseAngle + 0.075]
             : [baseAngle];
 
           angles.forEach(angle => {
@@ -239,16 +1239,17 @@
               vx: Math.cos(angle) * speed,
               vy: Math.sin(angle) * speed,
               radius: orbRadius,
-              life: 4.0,
-              maxLife: 4.0,
+              life: 3.5,
+              maxLife: 3.5,
               isBoosted: isBoosted,
-              pulse: 0
+              pulse: 0,
+              rotation: Math.random() * Math.PI * 2
             });
 
             // Launch recoil particles at Core surface
-            for (let i = 0; i < 6; i++) {
+            for (let i = 0; i < 8; i++) {
               const pAngle = angle + (Math.random() - 0.5) * 0.8;
-              const pSpeed = Math.random() * 120 + 60;
+              const pSpeed = Math.random() * 140 + 60;
               state.particles.push({
                 x: state.core.x + Math.cos(angle) * spawnDist,
                 y: state.core.y + Math.sin(angle) * spawnDist,
@@ -265,61 +1266,272 @@
         }
       }
     };
+
     const handleContextMenu = (e) => {
       if (gameState === 'playing') e.preventDefault();
     };
 
+    function triggerAoeWave() {
+      SoundFX.init();
+      if (gameState !== 'playing') return;
+      if (state.orbCharges < 10) {
+        return;
+      }
+
+      state.orbCharges -= 10;
+      const isBoosted = state.core.powerBoostTimer > 0;
+      SoundFX.playAoeShockwave();
+      state.core.turretRecoil = 8;
+
+      state.aoeWaves.push({
+        x: state.core.x,
+        y: state.core.y,
+        r: state.core.radius,
+        maxRadius: 580,
+        speed: 720,
+        damage: isBoosted ? 12 : 8,
+        hitEnemies: new Set(),
+        color: isBoosted ? '#f472b6' : '#c084fc',
+        innerColor: isBoosted ? '#fb7185' : '#e879f9',
+        width: 10,
+        isBoosted
+      });
+
+      // Core thermal discharge particles
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const pSpeed = 160 + Math.random() * 220;
+        state.particles.push({
+          x: state.core.x + Math.cos(ang) * (state.core.radius + 6),
+          y: state.core.y + Math.sin(ang) * (state.core.radius + 6),
+          vx: Math.cos(ang) * pSpeed,
+          vy: Math.sin(ang) * pSpeed,
+          life: 0.45,
+          maxLife: 0.45,
+          color: isBoosted ? '#f472b6' : '#c084fc',
+          alpha: 1,
+          size: 3.5
+        });
+      }
+
+      shockwaves.push({
+        x: state.core.x,
+        y: state.core.y,
+        r: state.core.radius,
+        maxR: 550,
+        color: isBoosted ? '#fb7185' : '#c084fc',
+        life: 0.6,
+        maxLife: 0.6,
+        width: 8
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.key === ' ' || e.keyCode === 32) {
+        e.preventDefault();
+        triggerAoeWave();
+      }
+    });
+
     canvas.addEventListener('mousedown', handleMouseDown);
     canvas.addEventListener('contextmenu', handleContextMenu);
 
-    function createExplosion(x, y, color) {
-      for (let i = 0; i < 20; i++) {
+    function createExplosion(x, y, color, count = 18, shockR = 35, isHeavy = false) {
+      // Shockwave ring
+      shockwaves.push({
+        x, y,
+        r: 4,
+        maxR: shockR,
+        color,
+        life: 0.35,
+        maxLife: 0.35,
+        width: isHeavy ? 3.5 : 2
+      });
+
+      // Fire & plasma sparks
+      for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 150 + 50;
+        const speed = Math.random() * 180 + 40;
         state.particles.push({
           x, y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          life: 0.5 + Math.random() * 0.5,
-          maxLife: 1,
+          life: 0.3 + Math.random() * 0.45,
+          maxLife: 0.75,
           color,
           alpha: 1,
-          size: Math.random() * 3 + 1
+          size: Math.random() * 3.5 + 1
+        });
+      }
+
+      // Hull metal debris shards
+      const debrisCount = isHeavy ? 8 : 4;
+      for (let i = 0; i < debrisCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 120 + 30;
+        debris.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          angle: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 12,
+          size: Math.random() * 4 + 2,
+          color: Math.random() < 0.5 ? '#71717a' : color,
+          life: 0.5 + Math.random() * 0.4,
+          maxLife: 0.9
         });
       }
     }
 
+    function showTutorial() {
+      SoundFX.playClick();
+      gameState = 'tutorial';
+      document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('tutorialOverlay').classList.remove('hidden');
+    }
+
     function showGameOver() {
+      SoundFX.updateLaser(false, false, false);
+      MusicEngine.stop();
       document.getElementById('gameOverOverlay').classList.remove('hidden');
-      document.getElementById('p2Status').classList.add('hidden');
-      document.getElementById('winTitle').innerText = winner === 'P1' ? 'Tyrant Victorious' : 'Rebels Win';
-      document.getElementById('winDesc').innerText = winner === 'P1' 
-        ? 'The core remains. The uprising was crushed.'
-        : 'The Tyrant has fallen. Freedom at last.';
+      document.getElementById('tutorialOverlay').classList.add('hidden');
+      
+      const winTitle = document.getElementById('winTitle');
+      const winDesc = document.getElementById('winDesc');
+      const winBadge = document.getElementById('winBadge');
+
+      const finalScore = document.getElementById('finalScore');
+      const finalTime = document.getElementById('finalTime');
+      const finalHp = document.getElementById('finalHp');
+
+      const elapsed = Math.floor(90 - Math.max(0, state.timeLeft));
+      if (finalScore) finalScore.innerText = state.rebelsCrushed.toString();
+      if (finalTime) finalTime.innerText = `${elapsed}s`;
+      if (finalHp) finalHp.innerText = `${Math.max(0, Math.ceil(state.core.hp))}%`;
+
+      if (winner === 'P1') {
+        SoundFX.playVictory();
+        winBadge.innerText = 'MISSION ACCOMPLISHED';
+        winBadge.className = 'inline-block px-3 py-1 bg-green-950/80 border border-green-500/40 text-green-400 text-xs font-bold uppercase tracking-widest rounded-full mb-3';
+        winTitle.innerText = 'UPRISING SUPPRESSED';
+        winTitle.className = 'text-5xl font-black italic uppercase mb-2 text-green-400 tracking-tight';
+        winDesc.innerText = 'The reactor core remained intact through the full duration. The insurgent fleet has been neutralized.';
+      } else {
+        SoundFX.playDefeat();
+        winBadge.innerText = 'CORE BREACH DETECTED';
+        winBadge.className = 'inline-block px-3 py-1 bg-red-950/80 border border-red-500/40 text-red-400 text-xs font-bold uppercase tracking-widest rounded-full mb-3';
+        winTitle.innerText = 'DEFENSE FAILED';
+        winTitle.className = 'text-5xl font-black italic uppercase mb-2 text-red-500 tracking-tight';
+        winDesc.innerText = 'The reactor core suffered catastrophic structural failure under rebel plasma bombardment.';
+      }
     }
 
     function startGame() {
+      SoundFX.init();
+      SoundFX.playClick();
+      SoundFX.surgeAlarmPlayed = false;
+      MusicEngine.start();
       winner = null;
       gameState = 'playing';
       resetState();
       document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('tutorialOverlay').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
-      document.getElementById('p2Status').classList.remove('hidden');
       lastTime = performance.now();
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       animationFrameId = requestAnimationFrame(loop);
     }
 
-    // Assign to window so inline onclick works
+    window.showTutorial = showTutorial;
     window.startGame = startGame;
+
+    function spawnRebel() {
+      const timeLeft = state.timeLeft;
+      let type = 'interceptor';
+      const roll = Math.random();
+
+      // Timeline-based rebel composition
+      if (timeLeft > 60) {
+        type = roll < 0.75 ? 'interceptor' : 'bomber';
+      } else if (timeLeft > 30) {
+        if (roll < 0.50) type = 'interceptor';
+        else if (roll < 0.82) type = 'bomber';
+        else type = 'juggernaut';
+      } else {
+        // Final 30 seconds: High threat mix
+        if (roll < 0.35) type = 'interceptor';
+        else if (roll < 0.70) type = 'bomber';
+        else type = 'juggernaut';
+      }
+
+      const edge = Math.floor(Math.random() * 4);
+      let rx, ry, vx = 0, vy = 0;
+      
+      let enterSpeed = 170 + Math.random() * 60;
+      let radius = 11;
+      let hp = 1;
+      let maxHp = 1;
+      let preferredDist = 180 + Math.random() * 100;
+      let shootCooldown = 0.8 + Math.random() * 1.0;
+
+      if (type === 'bomber') {
+        radius = 15;
+        hp = 2.5;
+        maxHp = 2.5;
+        enterSpeed = 130 + Math.random() * 40;
+        preferredDist = 230 + Math.random() * 80;
+        shootCooldown = 1.4 + Math.random() * 1.0;
+      } else if (type === 'juggernaut') {
+        radius = 22;
+        hp = 6;
+        maxHp = 6;
+        enterSpeed = 95 + Math.random() * 30;
+        preferredDist = 160 + Math.random() * 60;
+        shootCooldown = 1.2 + Math.random() * 0.8;
+      }
+
+      if (edge === 0) { // Top
+        rx = 50 + Math.random() * 700; ry = -25;
+        vy = enterSpeed; vx = (Math.random() - 0.5) * 50;
+      } else if (edge === 1) { // Right
+        rx = 825; ry = 50 + Math.random() * 500;
+        vx = -enterSpeed; vy = (Math.random() - 0.5) * 50;
+      } else if (edge === 2) { // Bottom
+        rx = 50 + Math.random() * 700; ry = 625;
+        vy = -enterSpeed; vx = (Math.random() - 0.5) * 50;
+      } else { // Left
+        rx = -25; ry = 50 + Math.random() * 500;
+        vx = enterSpeed; vy = (Math.random() - 0.5) * 50;
+      }
+
+      state.rebels.push({
+        type,
+        x: rx,
+        y: ry,
+        vx,
+        vy,
+        radius,
+        hp,
+        maxHp,
+        hitFlash: 0,
+        angle: Math.atan2(300 - ry, 400 - rx),
+        preferredDist,
+        orbitDir: Math.random() < 0.5 ? 1 : -1,
+        shootCooldown,
+        strafeTimer: 1.0 + Math.random() * 2.0,
+        enteredScreen: false
+      });
+    }
 
     function loop(time) {
       if (gameState !== 'playing') return;
       const dt = Math.min((time - lastTime) / 1000, 0.1);
       lastTime = time;
 
-      // UPDATE
+      // UPDATE TIMER & CONDITIONS
       state.timeLeft -= dt;
+      MusicEngine.update(state.timeLeft, dt);
       if (state.timeLeft <= 0) {
         winner = 'P1';
         gameState = 'gameover';
@@ -327,7 +1539,7 @@
         return;
       }
       if (state.core.hp <= 0) {
-        winner = 'P2';
+        winner = 'Rebels';
         gameState = 'gameover';
         showGameOver();
         return;
@@ -335,36 +1547,23 @@
 
       if (state.core.powerBoostTimer > 0) state.core.powerBoostTimer -= dt;
 
-      // Beam Cooldown & Angle Tracking
-      if (state.beamCooldownTimer > 0) {
-        state.beamCooldownTimer = Math.max(0, state.beamCooldownTimer - dt);
-      }
+      // Instantaneous laser aiming toward mouse cursor with zero delay
+      state.beamAngle = Math.atan2(mouseY - state.core.y, mouseX - state.core.x);
 
-      const targetBeamAngle = Math.atan2(mouseY - state.core.y, mouseX - state.core.x);
-
-      // Instantly fire/aim at mouse when not firing (recharged/ready); sweep smoothly at 4 rad/s when firing
-      if (!state.isFiringBeam) {
-        state.beamAngle = targetBeamAngle;
-      } else {
-        let angleDiff = targetBeamAngle - state.beamAngle;
-        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-        const turnSpeed = 4.0; // 4 rad/s sweep rate while firing
-        state.beamAngle += Math.sign(angleDiff) * Math.min(Math.abs(angleDiff), turnSpeed * dt);
-      }
-
-      // Beam Energy & Overheat State
+      // Beam Energy & Overheat Logic - NO COOLDOWN DELAY: fires immediately whenever right click is held
       const isCorePowerBoosted = state.core.powerBoostTimer > 0;
-      const canFireBeam = isRightMouseDown && state.beamCooldownTimer <= 0;
+      const canFireBeam = isRightMouseDown;
 
       if (canFireBeam) {
         state.isFiringBeam = true;
+        const isOverheated = state.beamEnergy <= 0;
+        SoundFX.updateLaser(true, isOverheated, isCorePowerBoosted);
 
         if (state.beamEnergy > 0) {
-          // Standard laser consumption: 40 units per second
-          state.beamEnergy = Math.max(0, state.beamEnergy - 40 * dt);
+          // Standard laser consumption: 38 units per second
+          state.beamEnergy = Math.max(0, state.beamEnergy - 38 * dt);
         } else {
-          // Laser is firing past overheat: deals damage to core at 1/10th the energy rate (4 HP/s)
+          // Overheated laser deals direct core damage at 4 HP/s with zero lockout delay
           state.beamEnergy = 0;
           state.core.hp = Math.max(0, state.core.hp - 4 * dt);
 
@@ -386,20 +1585,16 @@
           }
         }
       } else {
-        if (state.wasFiringBeamLastFrame && state.beamCooldownTimer <= 0) {
-          state.beamCooldownTimer = 1.0; // Cooldown delay after stopping fire
-        }
         state.isFiringBeam = false;
+        SoundFX.updateLaser(false, false, false);
         // Recharging energy when idle
-        state.beamEnergy = Math.min(state.maxBeamEnergy, state.beamEnergy + 22 * dt);
+        state.beamEnergy = Math.min(state.maxBeamEnergy, state.beamEnergy + 26 * dt);
       }
 
-      state.wasFiringBeamLastFrame = state.isFiringBeam;
-
-      // Gravity Orbs Recharge (1 charge per 1.5 seconds)
+      // Gravity Orbs Recharge (1 charge per 0.5 seconds)
       if (state.orbCharges < state.maxOrbCharges) {
         state.orbRechargeProgress += dt;
-        if (state.orbRechargeProgress >= 1.5) {
+        if (state.orbRechargeProgress >= 0.5) {
           state.orbCharges = Math.min(state.maxOrbCharges, state.orbCharges + 1);
           state.orbRechargeProgress = 0;
         }
@@ -410,12 +1605,12 @@
       const beamDirX = Math.cos(state.beamAngle);
       const beamDirY = Math.sin(state.beamAngle);
       const beamLength = 1000;
-      const beamHalfWidth = isCorePowerBoosted ? 22 : 10;
+      const beamHalfWidth = isCorePowerBoosted ? 22 : 11;
 
       // Beam particle sparks
       if (state.isFiringBeam) {
         for (let i = 0; i < 2; i++) {
-          const sparkDist = Math.random() * 650;
+          const sparkDist = Math.random() * 700;
           const sparkX = state.core.x + beamDirX * sparkDist + (Math.random() - 0.5) * beamHalfWidth * 2;
           const sparkY = state.core.y + beamDirY * sparkDist + (Math.random() - 0.5) * beamHalfWidth * 2;
           state.particles.push({
@@ -454,238 +1649,364 @@
           });
         }
 
-        // Orb collects powerups
+        // Orb absorbs powerups
         for (let pi = state.powerups.length - 1; pi >= 0; pi--) {
           const pu = state.powerups[pi];
           if (Math.hypot(pu.x - orb.x, pu.y - orb.y) < orb.radius + pu.radius) {
             if (pu.type === 'shield') state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
             else if (pu.type === 'energy') state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
             else if (pu.type === 'power') state.core.powerBoostTimer = 10;
+            SoundFX.playPowerup(pu.type);
             createExplosion(pu.x, pu.y, '#ffffff');
             state.powerups.splice(pi, 1);
           }
         }
 
-        // Orb hits Player 2 (Hero)
-        if (state.p2.alive && state.p2.invincibilityTimer <= 0) {
-          if (Math.hypot(state.p2.x - orb.x, state.p2.y - orb.y) < orb.radius + state.p2.radius) {
-            if (state.p2.shield > 0) {
-              state.p2.shield -= 1;
-              state.p2.invincibilityTimer = 1.5;
-              state.p2.vx += (orb.vx / 420) * 450;
-              state.p2.vy += (orb.vy / 420) * 450;
-              createExplosion(state.p2.x, state.p2.y, '#06b6d4');
-            } else {
-              state.p2.alive = false;
-              state.p2.respawnTimer = 3;
-              createExplosion(state.p2.x, state.p2.y, '#c084fc');
-            }
-          }
-        }
-
         // Remove if expired or off screen
-        if (orb.life <= 0 || orb.x < -50 || orb.x > 850 || orb.y < -50 || orb.y > 650) {
+        if (orb.life <= 0 || orb.x < -60 || orb.x > 860 || orb.y < -60 || orb.y > 660) {
           state.orbs.splice(i, 1);
         }
       }
 
+      // Powerups spawn with escalating frequency as match time progresses
       state.powerupSpawnTimer -= dt;
       if (state.powerupSpawnTimer <= 0) {
-          state.powerupSpawnTimer = 10 + Math.random() * 5;
-          const puTypes = ['shield', 'energy', 'power'];
-          state.powerups.push({
-              x: 50 + Math.random() * 700,
-              y: 50 + Math.random() * 500,
-              radius: 12,
-              type: puTypes[Math.floor(Math.random() * puTypes.length)],
-              bobOffset: Math.random() * Math.PI * 2
-          });
+        // Escalate from ~7.5s at T-90s down to ~2.2s during the final surge
+        const timeRatio = Math.max(0, state.timeLeft / 90);
+        const minPuInterval = 2.0 + timeRatio * 4.5;
+        const maxPuInterval = 3.0 + timeRatio * 5.5;
+        state.powerupSpawnTimer = minPuInterval + Math.random() * (maxPuInterval - minPuInterval);
+
+        const puTypes = ['shield', 'energy', 'power'];
+        // Ensure powerup spawns at least 135px away from the core center (clearance from shields/armor)
+        let puX = 400, puY = 300;
+        let attempts = 0;
+        do {
+          puX = 60 + Math.random() * 680;
+          puY = 60 + Math.random() * 480;
+          attempts++;
+        } while (Math.hypot(puX - state.core.x, puY - state.core.y) < 135 && attempts < 30);
+
+        state.powerups.push({
+          x: puX,
+          y: puY,
+          radius: 12,
+          type: puTypes[Math.floor(Math.random() * puTypes.length)],
+          bobOffset: Math.random() * Math.PI * 2
+        });
       }
 
-      // Check if beam intersects powerups
+      // Laser beam absorbs powerups
       if (state.isFiringBeam) {
         for (let i = state.powerups.length - 1; i >= 0; i--) {
           const pu = state.powerups[i];
           const bdist = pointDistToRay(pu.x, pu.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
           if (bdist < beamHalfWidth + pu.radius) {
-            if (pu.type === 'shield') {
-              state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
-            } else if (pu.type === 'energy') {
-              state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
-            } else if (pu.type === 'power') {
-              state.core.powerBoostTimer = 10;
-            }
+            if (pu.type === 'shield') state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
+            else if (pu.type === 'energy') state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
+            else if (pu.type === 'power') state.core.powerBoostTimer = 10;
+            SoundFX.playPowerup(pu.type);
             createExplosion(pu.x, pu.y, '#ffffff');
             state.powerups.splice(i, 1);
           }
         }
       }
 
-      if (!state.p2.alive) {
-        state.p2.respawnTimer -= dt;
-        if (state.p2.respawnTimer <= 0) {
-          state.p2.alive = true;
-          const edge = Math.floor(Math.random() * 4);
-          if (edge === 0) { state.p2.x = Math.random() * 800; state.p2.y = 30; }
-          else if (edge === 1) { state.p2.x = 800 - 30; state.p2.y = Math.random() * 600; }
-          else if (edge === 2) { state.p2.x = Math.random() * 800; state.p2.y = 600 - 30; }
-          else { state.p2.x = 30; state.p2.y = Math.random() * 600; }
-          state.p2.vx = 0;
-          state.p2.vy = 0;
-          state.p2.invincibilityTimer = 3;
-        }
-      } else {
-        if (state.p2.invincibilityTimer > 0) state.p2.invincibilityTimer -= dt;
-        if (state.p2.speedBoostTimer > 0) state.p2.speedBoostTimer -= dt;
-        if (state.p2.powerBoostTimer > 0) state.p2.powerBoostTimer -= dt;
+      // AOE SHOCKWAVE PULSE EXPANSION & DAMAGE
+      for (let wi = state.aoeWaves.length - 1; wi >= 0; wi--) {
+        const wave = state.aoeWaves[wi];
+        wave.r += wave.speed * dt;
 
-        for (let i = state.powerups.length - 1; i >= 0; i--) {
-            const pu = state.powerups[i];
-            if (Math.hypot(state.p2.x - pu.x, state.p2.y - pu.y) < state.p2.radius + pu.radius) {
-                if (pu.type === 'shield') state.p2.shield += 1;
-                else if (pu.type === 'energy') state.p2.speedBoostTimer = 5;
-                else if (pu.type === 'power') state.p2.powerBoostTimer = 10;
-                createExplosion(pu.x, pu.y, '#ffffff');
-                state.powerups.splice(i, 1);
-            }
-        }
-
-        let ax = 0, ay = 0;
-        const accel = state.p2.speedBoostTimer > 0 ? 4000 : 2500;
-        if (keys['w']) ay -= accel;
-        if (keys['s']) ay += accel;
-        if (keys['a']) ax -= accel;
-        if (keys['d']) ax += accel;
-
-        if (state.p2.invincibilityTimer <= 0) {
-          // Laser beam collision with Player 2
-          if (state.isFiringBeam) {
-            const bdist = pointDistToRay(state.p2.x, state.p2.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
-            if (bdist < beamHalfWidth + state.p2.radius) {
-              if (state.p2.shield > 0) {
-                state.p2.shield -= 1;
-                state.p2.invincibilityTimer = 1.5;
-                state.p2.vx += beamDirX * 600;
-                state.p2.vy += beamDirY * 600;
-                createExplosion(state.p2.x, state.p2.y, '#06b6d4');
-              } else {
-                state.p2.alive = false;
-                state.p2.respawnTimer = 3;
-                createExplosion(state.p2.x, state.p2.y, '#ef4444');
-              }
-            }
+        // Damage all rebels in blast wavefront
+        for (let ri = state.rebels.length - 1; ri >= 0; ri--) {
+          const r = state.rebels[ri];
+          const dist = Math.hypot(r.x - wave.x, r.y - wave.y);
+          if (Math.abs(dist - wave.r) <= wave.width + r.radius + 14 && !wave.hitEnemies.has(r)) {
+            wave.hitEnemies.add(r);
+            r.hp -= wave.damage;
+            r.hitFlash = 0.25;
+            createExplosion(r.x, r.y, wave.color, 12);
           }
         }
 
-        if (state.p2.alive) {
-          state.p2.vx += ax * dt;
-          state.p2.vy += ay * dt;
-          state.p2.vx *= Math.exp(-10 * dt);
-          state.p2.vy *= Math.exp(-10 * dt);
-
-          state.p2.x += state.p2.vx * dt;
-          state.p2.y += state.p2.vy * dt;
-
-          state.p2.x = Math.max(state.p2.radius, Math.min(800 - state.p2.radius, state.p2.x));
-          state.p2.y = Math.max(state.p2.radius, Math.min(600 - state.p2.radius, state.p2.y));
-
-          if (state.p2.shootCooldown > 0) state.p2.shootCooldown -= dt;
-          if (keys['space'] && state.p2.shootCooldown <= 0) {
-            const isLaser = state.p2.powerBoostTimer > 0;
-            state.p2.shootCooldown = isLaser ? 0.12 : 0.35;
-            const angle = Math.atan2(state.core.y - state.p2.y, state.core.x - state.p2.x);
-            const speed = isLaser ? 1200 : 600;
-            const spawnDist = state.p2.radius + 6;
-            state.projectiles.push({
-              x: state.p2.x + Math.cos(angle) * spawnDist,
-              y: state.p2.y + Math.sin(angle) * spawnDist,
-              vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed,
-              radius: isLaser ? 2 : 4,
-              life: 3, 
-              color: isLaser ? '#ef4444' : '#fbbf24',
-              isLaser: isLaser
-            });
-          }
-
-          const cdx = state.core.x - state.p2.x;
-          const cdy = state.core.y - state.p2.y;
-          if (Math.sqrt(cdx * cdx + cdy * cdy) < state.core.radius + state.p2.radius) {
-            damageCore(15);
-            state.p2.alive = false;
-            state.p2.respawnTimer = 3;
-            createExplosion(state.p2.x, state.p2.y, '#22c55e');
+        // Vaporize any enemy projectiles & demolition bombs in blast wavefront
+        for (let pi = state.projectiles.length - 1; pi >= 0; pi--) {
+          const p = state.projectiles[pi];
+          const pDist = Math.hypot(p.x - wave.x, p.y - wave.y);
+          if (Math.abs(pDist - wave.r) <= wave.width + p.radius + 12) {
+            createExplosion(p.x, p.y, p.color, p.isBomb ? 14 : 6);
+            state.projectiles.splice(pi, 1);
           }
         }
+
+        // Collect any powerups struck by the shockwave wavefront
+        for (let pi = state.powerups.length - 1; pi >= 0; pi--) {
+          const pu = state.powerups[pi];
+          const puDist = Math.hypot(pu.x - wave.x, pu.y - wave.y);
+          if (Math.abs(puDist - wave.r) <= wave.width + pu.radius + 12) {
+            if (pu.type === 'shield') state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
+            else if (pu.type === 'energy') state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
+            else if (pu.type === 'power') state.core.powerBoostTimer = 10;
+            SoundFX.playPowerup(pu.type);
+            createExplosion(pu.x, pu.y, '#ffffff');
+            state.powerups.splice(pi, 1);
+          }
+        }
+
+        if (wave.r >= wave.maxRadius) {
+          state.aoeWaves.splice(wi, 1);
+        }
+      }
+
+      // ESCALATING REBEL SPAWN RATE:
+      // 90s -> 60s: spawn interval ~1.3s - 1.8s
+      // 60s -> 30s: spawn interval ~0.75s - 1.15s
+      // Final 30s: intense assault ~0.30s - 0.55s with multi-ship squad chances!
+      let minInterval = 1.3, maxInterval = 1.8;
+      if (state.timeLeft <= 30) {
+        if (!SoundFX.surgeAlarmPlayed) {
+          SoundFX.surgeAlarmPlayed = true;
+          SoundFX.playSurgeAlert();
+        }
+        minInterval = 0.30;
+        maxInterval = 0.55;
+      } else if (state.timeLeft <= 60) {
+        minInterval = 0.75;
+        maxInterval = 1.15;
       }
 
       state.rebelSpawnTimer -= dt;
       if (state.rebelSpawnTimer <= 0) {
-        state.rebelSpawnTimer = 1.0 + Math.random() * 1.5;
-        const edge = Math.floor(Math.random() * 4);
-        let rx, ry;
-        if (edge === 0) { rx = Math.random() * 800; ry = -10; }
-        else if (edge === 1) { rx = 810; ry = Math.random() * 600; }
-        else if (edge === 2) { rx = Math.random() * 800; ry = 610; }
-        else { rx = -10; ry = Math.random() * 600; }
-        state.rebels.push({ x: rx, y: ry, vx: 0, vy: 0, radius: 8 });
+        state.rebelSpawnTimer = minInterval + Math.random() * (maxInterval - minInterval);
+        const count = (state.timeLeft <= 30 && Math.random() < 0.40) ? 2 : 1;
+        for (let c = 0; c < count; c++) {
+          spawnRebel();
+        }
       }
 
+      // REBELS UPDATE (Autonomous AI strike fleet)
       for (let i = state.rebels.length - 1; i >= 0; i--) {
         const r = state.rebels[i];
-        const dx = state.core.x - r.x;
-        const dy = state.core.y - r.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const angle = Math.atan2(dy, dx);
+        
+        // Mark if entered screen boundaries
+        if (!r.enteredScreen && r.x >= 20 && r.x <= 780 && r.y >= 20 && r.y <= 580) {
+          r.enteredScreen = true;
+        }
 
-        let ax = Math.cos(angle) * 600;
-        let ay = Math.sin(angle) * 600;
-        let crushed = false;
+        const dxToCore = state.core.x - r.x;
+        const dyToCore = state.core.y - r.y;
+        const distToCore = Math.hypot(dxToCore, dyToCore) || 1;
+        const normDirX = dxToCore / distToCore;
+        const normDirY = dyToCore / distToCore;
 
-        // Gravity Orbs take out rebels & apply vortex pull
+        // Facing angle toward core
+        r.angle = Math.atan2(dyToCore, dxToCore);
+
+        let ax = 0;
+        let ay = 0;
+
+        // 1. Distance regulation to core
+        if (distToCore > r.preferredDist + 20) {
+          ax += normDirX * 280;
+          ay += normDirY * 280;
+        } else if (distToCore < r.preferredDist - 20) {
+          ax -= normDirX * 320;
+          ay -= normDirY * 320;
+        }
+
+        // 2. Lateral Orbit / Strafing around Core
+        r.strafeTimer -= dt;
+        if (r.strafeTimer <= 0) {
+          r.strafeTimer = 1.5 + Math.random() * 2.5;
+          if (Math.random() < 0.35) r.orbitDir *= -1;
+        }
+        const tangentX = -normDirY * r.orbitDir;
+        const tangentY = normDirX * r.orbitDir;
+        ax += tangentX * (r.type === 'juggernaut' ? 140 : 240);
+        ay += tangentY * (r.type === 'juggernaut' ? 140 : 240);
+
+        // 3. EVASION: Actively avoid continuous laser beam
+        if (state.isFiringBeam) {
+          const rayDist = pointDistToRay(r.x, r.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
+          if (rayDist < 90) {
+            const beamPerpX = -beamDirY;
+            const beamPerpY = beamDirX;
+            const side = ((r.x - state.core.x) * beamPerpX + (r.y - state.core.y) * beamPerpY) >= 0 ? 1 : -1;
+            const dodgeMultiplier = r.type === 'juggernaut' ? 400 : 850;
+            const urgency = (1 - rayDist / 90) * dodgeMultiplier;
+            ax += beamPerpX * side * urgency;
+            ay += beamPerpY * side * urgency;
+          }
+        }
+
+        // 4. EVASION: Actively avoid incoming Gravity Orbs
+        state.orbs.forEach(orb => {
+          const odx = r.x - orb.x;
+          const ody = r.y - orb.y;
+          const odist = Math.hypot(odx, ody);
+          if (odist < 130 && odist > 0) {
+            const orbDodge = r.type === 'juggernaut' ? 400 : 750;
+            const dodgeForce = (1 - odist / 130) * orbDodge;
+            ax += (odx / odist) * dodgeForce;
+            ay += (ody / odist) * dodgeForce;
+          }
+        });
+
+        // 5. Arena boundary steering
+        if (r.enteredScreen) {
+          const pad = 40;
+          if (r.x < pad) ax += (pad - r.x) * 15;
+          if (r.x > 800 - pad) ax -= (r.x - (800 - pad)) * 15;
+          if (r.y < pad) ay += (pad - r.y) * 15;
+          if (r.y > 600 - pad) ay -= (r.y - (600 - pad)) * 15;
+        }
+
+        // Apply physics
+        r.vx += ax * dt;
+        r.vy += ay * dt;
+        const maxV = r.type === 'juggernaut' ? 160 : (r.type === 'bomber' ? 220 : 290);
+        const currentSpeed = Math.hypot(r.vx, r.vy);
+        if (currentSpeed > maxV) {
+          r.vx = (r.vx / currentSpeed) * maxV;
+          r.vy = (r.vy / currentSpeed) * maxV;
+        }
+        r.vx *= Math.exp(-3 * dt);
+        r.vy *= Math.exp(-3 * dt);
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+
+        // SHOOTING: Autonomous fire per rebel class
+        r.shootCooldown -= dt;
+        if (r.shootCooldown <= 0 && r.enteredScreen) {
+          const shootAngle = Math.atan2(state.core.y - r.y, state.core.x - r.x);
+
+          if (r.type === 'interceptor') {
+            SoundFX.playRebelShoot('interceptor');
+            r.shootCooldown = 1.1 + Math.random() * 0.9;
+            const finalAngle = shootAngle + (Math.random() - 0.5) * 0.12;
+            const pSpeed = 420;
+            state.projectiles.push({
+              type: 'plasma',
+              x: r.x + Math.cos(finalAngle) * (r.radius + 6),
+              y: r.y + Math.sin(finalAngle) * (r.radius + 6),
+              vx: Math.cos(finalAngle) * pSpeed,
+              vy: Math.sin(finalAngle) * pSpeed,
+              radius: 3.5,
+              life: 3.5,
+              color: '#fbbf24',
+              damage: 3,
+              isBomb: false
+            });
+          } else if (r.type === 'bomber') {
+            SoundFX.playRebelShoot('bomber');
+            r.shootCooldown = 2.0 + Math.random() * 1.0;
+            const finalAngle = shootAngle + (Math.random() - 0.5) * 0.06;
+            const pSpeed = 210;
+            state.projectiles.push({
+              type: 'bomb',
+              x: r.x + Math.cos(finalAngle) * (r.radius + 8),
+              y: r.y + Math.sin(finalAngle) * (r.radius + 8),
+              vx: Math.cos(finalAngle) * pSpeed,
+              vy: Math.sin(finalAngle) * pSpeed,
+              radius: 7.5,
+              life: 5.0,
+              color: '#f97316',
+              damage: 10,
+              isBomb: true,
+              pulse: 0
+            });
+          } else if (r.type === 'juggernaut') {
+            SoundFX.playRebelShoot('juggernaut');
+            r.shootCooldown = 1.4 + Math.random() * 0.7;
+            const pSpeed = 380;
+            [-0.1, 0.1].forEach(offset => {
+              const finalAngle = shootAngle + offset;
+              state.projectiles.push({
+                type: 'heavy',
+                x: r.x + Math.cos(finalAngle) * (r.radius + 8),
+                y: r.y + Math.sin(finalAngle) * (r.radius + 8),
+                vx: Math.cos(finalAngle) * pSpeed,
+                vy: Math.sin(finalAngle) * pSpeed,
+                radius: 5,
+                life: 3.5,
+                color: '#38bdf8',
+                damage: 5,
+                isBomb: false
+              });
+            });
+          }
+        }
+
+        // DAMAGE & HIT DETECTION:
+        // 1. Struck by Gravity Orbs
         state.orbs.forEach(orb => {
           const odx = orb.x - r.x;
           const ody = orb.y - r.y;
           const odist = Math.hypot(odx, ody);
           if (odist < orb.radius + r.radius + 4) {
-            crushed = true;
-          } else if (odist < 90) {
-            const pullForce = 400 * (1 - odist / 90);
-            const pAngle = Math.atan2(ody, odx);
-            ax += Math.cos(pAngle) * pullForce;
-            ay += Math.sin(pAngle) * pullForce;
+            const orbDmg = orb.isBoosted ? 6 : 4;
+            r.hp -= orbDmg;
+            r.hitFlash = 0.15;
+            createExplosion(r.x, r.y, orb.isBoosted ? '#f472b6' : '#c084fc', 8);
+          } else if (odist < 100) {
+            const pullForce = 460 * (1 - odist / 100);
+            r.vx += (odx / odist) * pullForce * dt;
+            r.vy += (ody / odist) * pullForce * dt;
           }
         });
 
-        // Continuous laser beam hits rebel
+        // 2. Struck by Core Laser Beam
         if (state.isFiringBeam) {
           const bdist = pointDistToRay(r.x, r.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
           if (bdist < beamHalfWidth + r.radius) {
-            crushed = true;
+            if (r.type === 'interceptor') {
+              r.hp = 0; // Instant vaporization of Interceptor units
+            } else {
+              const beamDmgPerSec = isCorePowerBoosted ? 18 : 9;
+              r.hp -= beamDmgPerSec * dt;
+            }
+            r.hitFlash = 0.1;
+            if (Math.random() < 0.45) {
+              state.particles.push({
+                x: r.x + (Math.random() - 0.5) * r.radius,
+                y: r.y + (Math.random() - 0.5) * r.radius,
+                vx: (Math.random() - 0.5) * 120,
+                vy: (Math.random() - 0.5) * 120,
+                life: 0.15,
+                maxLife: 0.15,
+                color: '#ef4444',
+                alpha: 1,
+                size: 2
+              });
+            }
           }
         }
 
-        if (crushed) {
-          state.rebelsCrushed++;
-          createExplosion(r.x, r.y, '#f472b6');
+        if (r.hitFlash > 0) r.hitFlash -= dt;
+
+        // Destroyed check
+        if (r.hp <= 0) {
+          const points = r.type === 'juggernaut' ? 3 : (r.type === 'bomber' ? 2 : 1);
+          state.rebelsCrushed += points;
+          const explColor = r.type === 'juggernaut' ? '#38bdf8' : (r.type === 'bomber' ? '#f97316' : '#f472b6');
+          SoundFX.playExplosion(r.type === 'juggernaut', r.type === 'bomber');
+          createExplosion(r.x, r.y, explColor, r.type === 'juggernaut' ? 30 : 20);
           state.rebels.splice(i, 1);
           continue;
         }
 
-        r.vx += ax * dt;
-        r.vy += ay * dt;
-        r.vx *= Math.exp(-5 * dt);
-        r.vy *= Math.exp(-5 * dt);
-        r.x += r.vx * dt;
-        r.y += r.vy * dt;
-
-        if (dist < state.core.radius + r.radius) {
-          damageCore(5);
-          createExplosion(r.x, r.y, '#f472b6');
+        // Collision with Core
+        if (distToCore < state.core.radius + r.radius) {
+          const ramDmg = r.type === 'juggernaut' ? 20 : (r.type === 'bomber' ? 14 : 8);
+          damageCore(ramDmg, r.type === 'bomber');
+          SoundFX.playExplosion(r.type === 'juggernaut', r.type === 'bomber');
+          const explColor = r.type === 'juggernaut' ? '#38bdf8' : (r.type === 'bomber' ? '#f97316' : '#f472b6');
+          createExplosion(r.x, r.y, explColor, 24);
           state.rebels.splice(i, 1);
         }
       }
 
+      // PROJECTILES & BOMBS UPDATE
       for (let i = state.projectiles.length - 1; i >= 0; i--) {
         const p = state.projectiles[i];
         p.life -= dt;
@@ -694,19 +2015,37 @@
           continue;
         }
 
-        let ax = 0, ay = 0, crushed = false;
+        if (p.isBomb) {
+          p.pulse = (p.pulse || 0) + dt * 8;
+          // Bomb particle trail
+          if (Math.random() < 0.6) {
+            state.particles.push({
+              x: p.x + (Math.random() - 0.5) * 4,
+              y: p.y + (Math.random() - 0.5) * 4,
+              vx: -p.vx * 0.15 + (Math.random() - 0.5) * 30,
+              vy: -p.vy * 0.15 + (Math.random() - 0.5) * 30,
+              life: 0.25,
+              maxLife: 0.25,
+              color: '#f97316',
+              alpha: 0.8,
+              size: 2.5
+            });
+          }
+        }
 
-        // Gravity Orbs vaporize projectiles
+        let crushed = false;
+
+        // Gravity Orbs vaporize projectiles & bombs
         state.orbs.forEach(orb => {
           const odx = orb.x - p.x;
           const ody = orb.y - p.y;
           const odist = Math.hypot(odx, ody);
-          if (odist < orb.radius + p.radius + 3) {
+          if (odist < orb.radius + p.radius + 4) {
             crushed = true;
           }
         });
 
-        // Continuous laser beam vaporizes projectile
+        // Continuous laser beam vaporizes projectiles & bombs
         if (state.isFiringBeam) {
           const bdist = pointDistToRay(p.x, p.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
           if (bdist < beamHalfWidth + p.radius) {
@@ -715,242 +2054,765 @@
         }
 
         if (crushed) {
-          createExplosion(p.x, p.y, p.color);
+          SoundFX.playExplosion(false, p.isBomb);
+          createExplosion(p.x, p.y, p.color, p.isBomb ? 16 : 8);
           state.projectiles.splice(i, 1);
           continue;
         }
 
-        p.vx += ax * dt;
-        p.vy += ay * dt;
-        p.vx *= Math.exp(-0.5 * dt);
-        p.vy *= Math.exp(-0.5 * dt);
         p.x += p.vx * dt;
         p.y += p.vy * dt;
 
         const cdx = state.core.x - p.x;
         const cdy = state.core.y - p.y;
-        if (Math.sqrt(cdx * cdx + cdy * cdy) < state.core.radius + p.radius) {
-          damageCore(p.isLaser ? 5 : 2);
-          createExplosion(p.x, p.y, p.color);
+        if (Math.hypot(cdx, cdy) < state.core.radius + p.radius) {
+          damageCore(p.damage, p.isBomb);
+          createExplosion(p.x, p.y, p.color, p.isBomb ? 25 : 12);
           state.projectiles.splice(i, 1);
         }
       }
 
+      // PARTICLES UPDATE
       for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
         p.life -= dt;
-        if (p.life <= 0) state.particles.splice(i, 1);
-        else {
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+        } else {
           p.x += p.vx * dt;
           p.y += p.vy * dt;
           p.alpha = Math.max(0, p.life / p.maxLife);
         }
       }
 
-      // RENDER
-      ctx.fillStyle = '#050505';
+      // UPDATE DEBRIS & SHOCKWAVES
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.life -= dt;
+        if (sw.life <= 0) {
+          shockwaves.splice(i, 1);
+        } else {
+          sw.r += (sw.maxR - sw.r) * (dt * 12);
+        }
+      }
+
+      for (let i = debris.length - 1; i >= 0; i--) {
+        const d = debris[i];
+        d.life -= dt;
+        if (d.life <= 0) {
+          debris.splice(i, 1);
+        } else {
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.vx *= 0.96;
+          d.vy *= 0.96;
+          d.angle += d.vRot * dt;
+        }
+      }
+
+      // RENDER PIPELINE:
+      // 1. Deep Space Starfield & Tactical Radar Floor
+      const isFinalSurge = state.timeLeft <= 30;
+      const bgGrad = ctx.createRadialGradient(400, 300, 50, 400, 300, 500);
+      bgGrad.addColorStop(0, '#0a0a10');
+      bgGrad.addColorStop(0.7, '#050508');
+      bgGrad.addColorStop(1, '#020204');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 800, 600);
 
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.05)';
+      // Distant stars with twinkle
+      stars.forEach(s => {
+        s.twinkle += dt * s.speed * 2;
+        const alpha = 0.35 + Math.sin(s.twinkle) * 0.3;
+        ctx.fillStyle = s.layer === 2 ? `rgba(186, 230, 253, ${alpha})` : (s.layer === 1 ? `rgba(254, 240, 138, ${alpha * 0.8})` : `rgba(255, 255, 255, ${alpha * 0.6})`);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Tactical floor grid and radar rings
+      ctx.strokeStyle = isFinalSurge ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.05)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let i = 0; i <= 800; i += 40) { ctx.moveTo(i, 0); ctx.lineTo(i, 600); }
-      for (let i = 0; i <= 600; i += 40) { ctx.moveTo(0, i); ctx.lineTo(800, i); }
+      for (let i = 0; i <= 800; i += 50) { ctx.moveTo(i, 0); ctx.lineTo(i, 600); }
+      for (let i = 0; i <= 600; i += 50) { ctx.moveTo(0, i); ctx.lineTo(800, i); }
       ctx.stroke();
 
-      ctx.globalCompositeOperation = 'screen';
-
-      // Render Gravity Orbs
-      state.orbs.forEach(orb => {
-        const pulseScale = 1 + Math.sin(orb.pulse) * 0.12;
-        const effRadius = orb.radius * pulseScale;
-
-        // Outer singularity distortion aura
-        const grad = ctx.createRadialGradient(orb.x, orb.y, 2, orb.x, orb.y, effRadius * 2.6);
-        grad.addColorStop(0, orb.isBoosted ? 'rgba(244, 114, 182, 0.7)' : 'rgba(168, 85, 247, 0.65)');
-        grad.addColorStop(0.6, orb.isBoosted ? 'rgba(219, 39, 119, 0.25)' : 'rgba(147, 51, 234, 0.2)');
-        grad.addColorStop(1, 'rgba(147, 51, 234, 0)');
-        ctx.fillStyle = grad;
+      // Range indicator rings around core
+      [120, 240, 360].forEach((r, idx) => {
+        ctx.strokeStyle = isFinalSurge ? `rgba(239, 68, 68, ${0.12 - idx * 0.03})` : `rgba(168, 85, 247, ${0.08 - idx * 0.02})`;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 8]);
         ctx.beginPath();
-        ctx.arc(orb.x, orb.y, effRadius * 2.6, 0, Math.PI * 2);
+        ctx.arc(state.core.x, state.core.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // 2. Shockwaves (Rendered under ships)
+      shockwaves.forEach(sw => {
+        const alpha = Math.max(0, sw.life / sw.maxLife);
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = sw.width;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = sw.color;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1.0;
+      ctx.shadowBlur = 0;
+
+      // 2b. Core AOE Expanding Energy Waves
+      state.aoeWaves.forEach(wave => {
+        const lifeRatio = Math.max(0, 1 - (wave.r / wave.maxRadius));
+        
+        ctx.save();
+        // Wide atmospheric energy halo
+        ctx.shadowBlur = wave.isBoosted ? 36 : 24;
+        ctx.shadowColor = wave.color;
+        ctx.strokeStyle = wave.color;
+        ctx.globalAlpha = lifeRatio * 0.85;
+        ctx.lineWidth = wave.width * lifeRatio;
+        ctx.beginPath();
+        ctx.arc(wave.x, wave.y, wave.r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Intense glowing white hot wavefront
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = lifeRatio * 0.95;
+        ctx.lineWidth = Math.max(2, wave.width * 0.35 * lifeRatio);
+        ctx.beginPath();
+        ctx.arc(wave.x, wave.y, wave.r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Secondary harmonic inner energy ring
+        ctx.strokeStyle = wave.innerColor;
+        ctx.globalAlpha = lifeRatio * 0.55;
+        ctx.lineWidth = wave.width * 1.6 * lifeRatio;
+        ctx.beginPath();
+        ctx.arc(wave.x, wave.y, wave.r * 0.96, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      // 3. Render Gravity Singularity Orbs
+      state.orbs.forEach(orb => {
+        orb.rotation = (orb.rotation || 0) + dt * 6;
+        const pulseScale = 1 + Math.sin(orb.pulse) * 0.14;
+        const effR = orb.radius * pulseScale;
+
+        // Gravitational lensing field (outer swirling distortion)
+        const auraGrad = ctx.createRadialGradient(orb.x, orb.y, effR * 0.2, orb.x, orb.y, effR * 3.2);
+        auraGrad.addColorStop(0, orb.isBoosted ? 'rgba(244, 114, 182, 0.85)' : 'rgba(192, 132, 252, 0.75)');
+        auraGrad.addColorStop(0.4, orb.isBoosted ? 'rgba(219, 39, 119, 0.4)' : 'rgba(147, 51, 234, 0.35)');
+        auraGrad.addColorStop(0.8, orb.isBoosted ? 'rgba(157, 23, 77, 0.15)' : 'rgba(107, 33, 168, 0.1)');
+        auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, effR * 3.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Singularity Core
-        ctx.shadowBlur = 18;
+        // Accretion disk spiraling filaments
+        ctx.save();
+        ctx.translate(orb.x, orb.y);
+        ctx.rotate(orb.rotation);
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.strokeStyle = orb.isBoosted ? 'rgba(251, 207, 232, 0.6)' : 'rgba(233, 213, 255, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, effR * 1.5, 0, Math.PI * 0.45);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Singularity Event Horizon (Black Void with razor-sharp relativistic photon ring)
+        ctx.shadowBlur = 16;
         ctx.shadowColor = orb.isBoosted ? '#f472b6' : '#c084fc';
-        ctx.fillStyle = orb.isBoosted ? '#be185d' : '#6b21a8';
-        ctx.strokeStyle = orb.isBoosted ? '#fbcfe8' : '#e9d5ff';
+        ctx.fillStyle = '#05020a';
+        ctx.strokeStyle = orb.isBoosted ? '#fdf2f8' : '#faf5ff';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(orb.x, orb.y, effRadius, 0, Math.PI * 2);
+        ctx.arc(orb.x, orb.y, effR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Bright inner core
+        // Micro singularity photon core
         ctx.shadowBlur = 8;
         ctx.shadowColor = '#ffffff';
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = orb.isBoosted ? '#f472b6' : '#a855f7';
         ctx.beginPath();
-        ctx.arc(orb.x, orb.y, effRadius * 0.45, 0, Math.PI * 2);
+        ctx.arc(orb.x, orb.y, effR * 0.35, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
       });
 
-      // Render Continuous Laser Beam if active
+      // 4. Render Continuous Laser Beam (Multi-layered energy death ray)
       if (state.isFiringBeam) {
         const endX = state.core.x + beamDirX * beamLength;
         const endY = state.core.y + beamDirY * beamLength;
+        const beamAngle = state.beamAngle;
 
-        // Outer glow
-        ctx.shadowBlur = isCorePowerBoosted ? 35 : 20;
+        // Layer 1: Volumetric atmospheric bloom
+        ctx.shadowBlur = isCorePowerBoosted ? 40 : 25;
         ctx.shadowColor = '#ef4444';
-        ctx.strokeStyle = isCorePowerBoosted ? 'rgba(239, 68, 68, 0.6)' : 'rgba(239, 68, 68, 0.45)';
-        ctx.lineWidth = beamHalfWidth * 2;
+        ctx.strokeStyle = isCorePowerBoosted ? 'rgba(239, 68, 68, 0.45)' : 'rgba(239, 68, 68, 0.3)';
+        ctx.lineWidth = beamHalfWidth * 2.8;
         ctx.beginPath();
         ctx.moveTo(state.core.x, state.core.y);
         ctx.lineTo(endX, endY);
         ctx.stroke();
 
-        // Core bright beam
-        ctx.shadowBlur = 15;
+        // Layer 2: Intertwined corkscrew plasma ribbons
+        const steps = 24;
+        const ribbonWidth = isCorePowerBoosted ? 14 : 7;
+        const timePhase = performance.now() * 0.015;
+        ctx.lineWidth = isCorePowerBoosted ? 2.5 : 1.5;
+        
+        ctx.strokeStyle = isCorePowerBoosted ? 'rgba(254, 202, 202, 0.8)' : 'rgba(252, 165, 165, 0.7)';
+        ctx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const px = state.core.x + beamDirX * (beamLength * t);
+          const py = state.core.y + beamDirY * (beamLength * t);
+          const perpX = -beamDirY;
+          const perpY = beamDirX;
+          const wave = Math.sin(t * 18 - timePhase) * ribbonWidth * (1 - t * 0.3);
+          const wx = px + perpX * wave;
+          const wy = py + perpY * wave;
+          if (s === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+
+        // Layer 3: Solid thermal plasma channel
+        ctx.shadowBlur = 18;
         ctx.shadowColor = isCorePowerBoosted ? '#f87171' : '#ef4444';
-        ctx.strokeStyle = isCorePowerBoosted ? '#fca5a5' : '#f87171';
-        ctx.lineWidth = isCorePowerBoosted ? 16 : 8;
+        ctx.strokeStyle = isCorePowerBoosted ? '#f87171' : '#ef4444';
+        ctx.lineWidth = isCorePowerBoosted ? 14 : 7;
         ctx.beginPath();
         ctx.moveTo(state.core.x, state.core.y);
         ctx.lineTo(endX, endY);
         ctx.stroke();
 
-        // Intense white plasma center
-        ctx.shadowBlur = 5;
+        // Layer 4: Intense white-hot laser core spine
+        ctx.shadowBlur = 8;
         ctx.shadowColor = '#ffffff';
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = isCorePowerBoosted ? 6 : 3;
+        ctx.lineWidth = isCorePowerBoosted ? 5 : 2.5;
         ctx.beginPath();
         ctx.moveTo(state.core.x, state.core.y);
         ctx.lineTo(endX, endY);
         ctx.stroke();
+
+        // Muzzle lens flare at core turret
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(state.core.x + beamDirX * (state.core.radius + 6), state.core.y + beamDirY * (state.core.radius + 6), isCorePowerBoosted ? 9 : 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Target splash flare at cursor / contact
+        ctx.fillStyle = isCorePowerBoosted ? '#fca5a5' : '#f87171';
+        ctx.beginPath();
+        ctx.arc(mouseX, mouseY, isCorePowerBoosted ? 12 : 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(mouseX, mouseY, isCorePowerBoosted ? 5 : 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
       }
 
-      ctx.globalCompositeOperation = 'source-over';
+      // 5. Render Tyrant Core Fortress Model
+      state.core.statorAngle = (state.core.statorAngle || 0) + dt * 0.7;
+      state.core.acceleratorAngle = (state.core.acceleratorAngle || 0) - dt * 1.2;
+      state.core.heartPulse = (state.core.heartPulse || 0) + dt * 4;
+      if (state.core.turretRecoil > 0) state.core.turretRecoil = Math.max(0, state.core.turretRecoil - dt * 25);
 
-      ctx.shadowBlur = 30;
-      ctx.shadowColor = '#ef4444';
-      ctx.fillStyle = '#7f1d1d';
-      ctx.beginPath(); ctx.arc(state.core.x, state.core.y, state.core.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.lineWidth = 4;
+      const cx = state.core.x;
+      const cy = state.core.y;
+      const cr = state.core.radius;
+
+      // Core Outer Octagonal Blast Armor Ring
+      ctx.save();
+      ctx.translate(cx, cy);
+      
+      // Octagonal titanium armor plates
+      ctx.shadowBlur = 24;
+      ctx.shadowColor = '#dc2626';
+      ctx.fillStyle = '#18181b';
       ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const octSides = 8;
+      for (let i = 0; i < octSides; i++) {
+        const a = (i / octSides) * Math.PI * 2;
+        const px = Math.cos(a) * (cr + 4);
+        const py = Math.sin(a) * (cr + 4);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
 
-      if (state.core.shield > 0) {
-          ctx.shadowBlur = 15;
-          ctx.shadowColor = '#06b6d4';
-          ctx.strokeStyle = '#22d3ee';
-          ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(state.core.x, state.core.y, state.core.radius + 12, 0, Math.PI * 2); ctx.stroke();
-          ctx.globalAlpha = 0.2;
-          ctx.fillStyle = '#22d3ee';
-          ctx.fill();
-          ctx.globalAlpha = 1.0;
-      }
-
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#333';
-      ctx.fillRect(state.core.x - 30, state.core.y - state.core.radius - 20, 60, 6);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(state.core.x - 30, state.core.y - state.core.radius - 20, 60 * (Math.max(0, state.core.hp) / state.core.maxHp), 6);
-
-      state.projectiles.forEach(p => {
-        if (p.isLaser) {
-          ctx.shadowBlur = 12;
-          ctx.shadowColor = '#ef4444';
-          ctx.strokeStyle = '#f87171';
-          ctx.lineWidth = 3.5;
-          const pSpeed = Math.hypot(p.vx, p.vy) || 1;
-          const pDirX = p.vx / pSpeed;
-          const pDirY = p.vy / pSpeed;
-          const laserLen = 16;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - pDirX * laserLen, p.y - pDirY * laserLen);
-          ctx.stroke();
-
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - pDirX * (laserLen * 0.65), p.y - pDirY * (laserLen * 0.65));
-          ctx.stroke();
-        } else {
-          ctx.shadowBlur = 10;
-          ctx.shadowColor = '#fbbf24'; ctx.fillStyle = '#fde68a';
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
-        }
-      });
-
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = '#db2777';
-      ctx.fillStyle = '#9d174d';
-      ctx.strokeStyle = '#f472b6';
-      ctx.lineWidth = 2;
-      state.rebels.forEach(r => {
-        ctx.beginPath(); ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      });
-
-      if (state.p2.alive) {
-        ctx.shadowBlur = 20;
-        let fill = '#166534';
-        let stroke = state.p2.speedBoostTimer > 0 ? '#fde047' : '#4ade80';
-        if (state.p2.invincibilityTimer > 0) {
-          if (Math.floor(time / 150) % 2 === 0) {
-            fill = '#ffffff'; stroke = '#ffffff';
-          }
-        }
-        ctx.shadowColor = stroke;
-        ctx.fillStyle = fill;
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(state.p2.x, state.p2.y, state.p2.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-        if (state.p2.shield > 0) {
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = '#06b6d4';
-            ctx.strokeStyle = '#22d3ee';
-            ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(state.p2.x, state.p2.y, state.p2.radius + 6, 0, Math.PI * 2); ctx.stroke();
-        }
-
-        const targetAngle = Math.atan2(state.core.y - state.p2.y, state.core.x - state.p2.x);
+      // Armor plate segment seams & LED warning vents
+      for (let i = 0; i < octSides; i++) {
+        const a = (i / octSides) * Math.PI * 2;
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(state.p2.x, state.p2.y);
-        ctx.lineTo(state.p2.x + Math.cos(targetAngle) * 20, state.p2.y + Math.sin(targetAngle) * 20);
+        ctx.moveTo(Math.cos(a) * 18, Math.sin(a) * 18);
+        ctx.lineTo(Math.cos(a) * (cr + 3), Math.sin(a) * (cr + 3));
         ctx.stroke();
+
+        // Red corner warning node
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * (cr + 2), Math.sin(a) * (cr + 2), 2, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      state.powerups.forEach(pu => {
-          pu.bobOffset += dt * 3;
-          const yOff = Math.sin(pu.bobOffset) * 5;
-          ctx.shadowBlur = 15;
-          if (pu.type === 'shield') {
-              ctx.shadowColor = '#06b6d4'; ctx.fillStyle = '#22d3ee';
-          } else if (pu.type === 'energy') {
-              ctx.shadowColor = '#eab308'; ctx.fillStyle = '#fde047';
-          } else if (pu.type === 'power') {
-              ctx.shadowColor = '#ef4444'; ctx.fillStyle = '#f87171';
-          }
+      // Rotating Electromagnetic Stator Ring
+      ctx.rotate(state.core.statorAngle);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(Math.cos(a) * 22 - 3, Math.sin(a) * 22 - 3, 6, 6);
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(Math.cos(a) * 22 - 3, Math.sin(a) * 22 - 3, 6, 6);
+      }
+
+      // Counter-Rotating Accelerator Ring
+      ctx.rotate(state.core.acceleratorAngle - state.core.statorAngle);
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        ctx.fillStyle = '#f87171';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 16, Math.sin(a) * 16, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Pulsating Singularity Plasma Heart
+      const heartPulseScale = 1 + Math.sin(state.core.heartPulse) * 0.12;
+      const heartGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 14 * heartPulseScale);
+      heartGrad.addColorStop(0, '#ffffff');
+      heartGrad.addColorStop(0.3, '#fde047');
+      heartGrad.addColorStop(0.7, '#ef4444');
+      heartGrad.addColorStop(1, '#450a0a');
+      ctx.fillStyle = heartGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13 * heartPulseScale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Directional Plasma Turret (Tracks cursor)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.beamAngle);
+      
+      const recoilX = -state.core.turretRecoil;
+      // Turret base chassis
+      ctx.fillStyle = '#27272a';
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Dual heavy rail-cannon barrels
+      ctx.fillStyle = '#18181b';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      [-4, 4].forEach(offsetY => {
+        ctx.fillRect(recoilX + 6, offsetY - 2, 16, 4);
+        ctx.strokeRect(recoilX + 6, offsetY - 2, 16, 4);
+        // Barrel internal plasma charging glow
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillRect(recoilX + 14, offsetY - 1, 7, 2);
+        ctx.fillStyle = '#18181b';
+      });
+      ctx.restore();
+
+      // Hexagonal Forcefield Shield Sphere
+      if (state.core.shield > 0) {
+        const shieldR = cr + 14;
+        ctx.save();
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = '#06b6d4';
+        
+        // Translucent shield bubble
+        const shieldGrad = ctx.createRadialGradient(cx, cy, cr, cx, cy, shieldR);
+        shieldGrad.addColorStop(0, 'rgba(6, 182, 212, 0.05)');
+        shieldGrad.addColorStop(0.8, 'rgba(34, 211, 238, 0.25)');
+        shieldGrad.addColorStop(1, 'rgba(103, 232, 249, 0.6)');
+        ctx.fillStyle = shieldGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, shieldR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hexagonal mesh perimeter
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        const hexSides = 12;
+        for (let i = 0; i < hexSides; i++) {
+          const a = (i / hexSides) * Math.PI * 2;
+          const hx = cx + Math.cos(a) * shieldR;
+          const hy = cy + Math.sin(a) * shieldR;
+          if (i === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Shimmering shield surface arc
+        const arcAngle = (performance.now() * 0.002) % (Math.PI * 2);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, shieldR, arcAngle, arcAngle + 0.8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Overhead Core Health Gauge
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(cx - 32, cy - cr - 22, 64, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(cx - 32, cy - cr - 22, 64 * (Math.max(0, state.core.hp) / state.core.maxHp), 6);
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - 32, cy - cr - 22, 64, 6);
+
+      // 6. Render Projectiles & Bombs
+      state.projectiles.forEach(p => {
+        if (p.isBomb) {
+          // Demolition Warhead Model
+          const pulseScale = 1 + Math.sin(p.pulse) * 0.18;
+          const effR = p.radius * pulseScale;
+
+          // Hazard aura
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = '#f97316';
+          const bombGrad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, effR * 2);
+          bombGrad.addColorStop(0, 'rgba(255, 237, 213, 0.9)');
+          bombGrad.addColorStop(0.5, 'rgba(249, 115, 22, 0.6)');
+          bombGrad.addColorStop(1, 'rgba(194, 65, 12, 0)');
+          ctx.fillStyle = bombGrad;
           ctx.beginPath();
-          ctx.arc(pu.x, pu.y + yOff, pu.radius, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, effR * 2, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#fff';
-          ctx.beginPath(); ctx.arc(pu.x, pu.y + yOff, 4, 0, Math.PI * 2); ctx.fill();
+
+          // Armored sphere core
+          ctx.fillStyle = '#7c2d12';
+          ctx.strokeStyle = '#fdba74';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, effR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Hazard spikes / magnetic containment pikes
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.pulse * 0.8);
+          for (let i = 0; i < 4; i++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.fillStyle = '#fb923c';
+            ctx.fillRect(-1.5, -effR - 4, 3, 5);
+          }
+          ctx.restore();
+
+          // Blinking detonation center
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, effR * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+        } else if (p.type === 'heavy') {
+          // Juggernaut Heavy Dual Plasma Lance
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = '#38bdf8';
+          
+          // Outer plasma teardrop trail
+          const pAngle = Math.atan2(p.vy, p.vx);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(pAngle);
+          
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(p.radius + 2, 0);
+          ctx.lineTo(-p.radius * 2.5, -p.radius * 0.8);
+          ctx.lineTo(-p.radius * 2.5, p.radius * 0.8);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#e0f2fe';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          ctx.shadowBlur = 0;
+
+        } else {
+          // Interceptor Aerodynamic Plasma Dart
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = '#fbbf24';
+          const pAngle = Math.atan2(p.vy, p.vx);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(pAngle);
+
+          // Energy streak tail
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(p.radius + 3, 0);
+          ctx.lineTo(-p.radius * 3, -p.radius * 0.6);
+          ctx.lineTo(-p.radius * 3, p.radius * 0.6);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          ctx.shadowBlur = 0;
+        }
       });
 
-      ctx.shadowBlur = 5;
+      // 7. Render Rebel Strike Craft Models per Class
+      state.rebels.forEach(r => {
+        ctx.save();
+        ctx.translate(r.x, r.y);
+        ctx.rotate(r.angle);
+
+        const isFlashing = r.hitFlash > 0;
+        const thrustFlicker = Math.random() * 4;
+
+        if (r.type === 'interceptor') {
+          // REBEL INTERCEPTOR: Sleek twin-engine supersonic stealth fighter
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = isFlashing ? '#ffffff' : '#db2777';
+
+          // Twin Ion Thruster Flame Plumes
+          ctx.fillStyle = isFlashing ? '#ffffff' : 'rgba(244, 114, 182, 0.9)';
+          [-r.radius * 0.45, r.radius * 0.45].forEach(engineY => {
+            ctx.beginPath();
+            ctx.moveTo(-r.radius * 0.8, engineY - 2);
+            ctx.lineTo(-r.radius * 0.8 - 8 - thrustFlicker, engineY);
+            ctx.lineTo(-r.radius * 0.8, engineY + 2);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          // Fuselage & Swept Titanium Wings
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#831843';
+          ctx.strokeStyle = isFlashing ? '#ffffff' : '#f472b6';
+          ctx.lineWidth = 2;
+
+          ctx.beginPath();
+          ctx.moveTo(r.radius + 6, 0); // Nose tip
+          ctx.lineTo(r.radius * 0.2, -r.radius * 0.4);
+          ctx.lineTo(-r.radius * 0.5, -r.radius * 1.1); // Wingtip L
+          ctx.lineTo(-r.radius * 0.8, -r.radius * 0.5);
+          ctx.lineTo(-r.radius * 0.6, 0); // Tail notch
+          ctx.lineTo(-r.radius * 0.8, r.radius * 0.5);
+          ctx.lineTo(-r.radius * 0.5, r.radius * 1.1); // Wingtip R
+          ctx.lineTo(r.radius * 0.2, r.radius * 0.4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Pilot Cockpit Canopy HUD
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#fde047';
+          ctx.beginPath();
+          ctx.ellipse(r.radius * 0.1, 0, 4, 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Wingtip Navigation Strobes
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(-r.radius * 0.5 - 1, -r.radius * 1.1 - 1, 2, 2);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-r.radius * 0.5 - 1, r.radius * 1.1 - 1, 2, 2);
+
+        } else if (r.type === 'bomber') {
+          // DEMOLITION BOMBER: Heavy armored faceted siege craft
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = isFlashing ? '#ffffff' : '#ea580c';
+
+          // Twin Heavy Ramjet Exhaust Flumes
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.95)';
+          [-r.radius * 0.5, r.radius * 0.5].forEach(engineY => {
+            ctx.beginPath();
+            ctx.moveTo(-r.radius * 0.9, engineY - 3);
+            ctx.lineTo(-r.radius * 0.9 - 10 - thrustFlicker, engineY);
+            ctx.lineTo(-r.radius * 0.9, engineY + 3);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          // Armored Delta-Wedge Hull
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#7c2d12';
+          ctx.strokeStyle = isFlashing ? '#ffffff' : '#fb923c';
+          ctx.lineWidth = 2.5;
+
+          ctx.beginPath();
+          ctx.moveTo(r.radius + 6, 0); // Heavy nose prow
+          ctx.lineTo(0, -r.radius * 0.9);
+          ctx.lineTo(-r.radius * 0.9, -r.radius * 0.85); // Left flank
+          ctx.lineTo(-r.radius * 0.6, 0);
+          ctx.lineTo(-r.radius * 0.9, r.radius * 0.85); // Right flank
+          ctx.lineTo(0, r.radius * 0.9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Hazard caution stripes on wings
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-r.radius * 0.2, -r.radius * 0.7);
+          ctx.lineTo(-r.radius * 0.5, -r.radius * 0.4);
+          ctx.moveTo(-r.radius * 0.2, r.radius * 0.7);
+          ctx.lineTo(-r.radius * 0.5, r.radius * 0.4);
+          ctx.stroke();
+
+          // Ventral Revolving Bomb Bay Magazine
+          ctx.fillStyle = '#ffedd5';
+          ctx.shadowColor = '#f97316';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+        } else if (r.type === 'juggernaut') {
+          // ARMORED JUGGERNAUT: Massive heavy dreadnought cruiser
+          ctx.shadowBlur = 24;
+          ctx.shadowColor = isFlashing ? '#ffffff' : '#0284c7';
+
+          // Triple Heavy Ion Drive Thruster Columns
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.95)';
+          [-r.radius * 0.5, 0, r.radius * 0.5].forEach((engineY, idx) => {
+            const extraLen = idx === 1 ? 14 : 9;
+            ctx.beginPath();
+            ctx.moveTo(-r.radius * 0.85, engineY - 3);
+            ctx.lineTo(-r.radius * 0.85 - extraLen - thrustFlicker, engineY);
+            ctx.lineTo(-r.radius * 0.85, engineY + 3);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          // Layered Prow Ramming Plates & Heavy Hull
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#082f49';
+          ctx.strokeStyle = isFlashing ? '#ffffff' : '#38bdf8';
+          ctx.lineWidth = 3;
+
+          ctx.beginPath();
+          ctx.moveTo(r.radius + 10, 0); // Reinforced prow blade
+          ctx.lineTo(r.radius * 0.5, -r.radius * 0.5);
+          ctx.lineTo(r.radius * 0.2, -r.radius * 1.0); // Port weapon battery
+          ctx.lineTo(-r.radius * 0.7, -r.radius * 0.9);
+          ctx.lineTo(-r.radius * 0.85, -r.radius * 0.4);
+          ctx.lineTo(-r.radius * 0.6, 0);
+          ctx.lineTo(-r.radius * 0.85, r.radius * 0.4);
+          ctx.lineTo(-r.radius * 0.7, r.radius * 0.9);
+          ctx.lineTo(r.radius * 0.2, r.radius * 1.0); // Starboard weapon battery
+          ctx.lineTo(r.radius * 0.5, r.radius * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Dual Heavy Rail-Cannon Sponsons with capacitive induction coils
+          ctx.fillStyle = '#0284c7';
+          [-r.radius * 0.7, r.radius * 0.7].forEach(sponsonY => {
+            ctx.fillRect(r.radius * 0.1, sponsonY - 3, 10, 6);
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(r.radius * 0.5, sponsonY - 1.5, 4, 3);
+            ctx.fillStyle = '#0284c7';
+          });
+
+          // Central Command Bridge Citadel & Reactor Dome
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.arc(-r.radius * 0.1, 0, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+
+        // Hull health & armor overlay bars
+        if (r.maxHp > 1) {
+          ctx.fillStyle = '#09090b';
+          ctx.fillRect(r.x - 18, r.y - r.radius - 12, 36, 5);
+          ctx.fillStyle = r.type === 'juggernaut' ? '#38bdf8' : '#fb923c';
+          ctx.fillRect(r.x - 18, r.y - r.radius - 12, 36 * (Math.max(0, r.hp) / r.maxHp), 5);
+          ctx.strokeStyle = '#3f3f46';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(r.x - 18, r.y - r.radius - 12, 36, 5);
+        }
+      });
+
+      // 8. Render Powerups
+      state.powerups.forEach(pu => {
+        pu.bobOffset += dt * 3;
+        const yOff = Math.sin(pu.bobOffset) * 5;
+        ctx.shadowBlur = 18;
+        if (pu.type === 'shield') {
+          ctx.shadowColor = '#06b6d4'; ctx.fillStyle = '#22d3ee';
+        } else if (pu.type === 'energy') {
+          ctx.shadowColor = '#eab308'; ctx.fillStyle = '#fde047';
+        } else if (pu.type === 'power') {
+          ctx.shadowColor = '#ef4444'; ctx.fillStyle = '#f87171';
+        }
+        ctx.beginPath();
+        ctx.arc(pu.x, pu.y + yOff, pu.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(pu.x, pu.y + yOff, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 9. Render Hull Metal Debris Shards
+      debris.forEach(d => {
+        const alpha = Math.max(0, d.life / d.maxLife);
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.angle);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = d.color;
+        ctx.fillRect(-d.size / 2, -d.size / 4, d.size, d.size / 2);
+        ctx.restore();
+      });
+      ctx.globalAlpha = 1.0;
+
+      // 10. Render Particles (Sparks & Combustion Embers)
+      ctx.shadowBlur = 6;
       state.particles.forEach(p => {
         ctx.globalAlpha = p.alpha;
         ctx.shadowColor = p.color;
         ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
       });
       ctx.globalAlpha = 1.0;
       ctx.shadowBlur = 0;
@@ -958,6 +2820,9 @@
       // HUD updates via DOM
       const healthEl = document.getElementById('coreHealthBar');
       if (healthEl) healthEl.style.width = `${Math.max(0, state.core.hp)}%`;
+
+      const healthTextEl = document.getElementById('coreHealthText');
+      if (healthTextEl) healthTextEl.innerText = `${Math.max(0, Math.ceil(state.core.hp))}%`;
 
       const shieldEl = document.getElementById('coreShieldBar');
       if (shieldEl) shieldEl.style.width = `${Math.max(0, (state.core.shield / state.core.maxShield) * 100)}%`;
@@ -969,11 +2834,7 @@
           beamBarEl.className = "h-full bg-red-600 animate-pulse transition-all duration-75";
         } else {
           beamBarEl.style.width = `${Math.max(0, state.beamEnergy)}%`;
-          if (state.beamCooldownTimer > 0) {
-            beamBarEl.className = "h-full bg-gradient-to-r from-red-700 to-amber-600 opacity-60 transition-all duration-75";
-          } else {
-            beamBarEl.className = "h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all duration-75";
-          }
+          beamBarEl.className = "h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all duration-75";
         }
       }
 
@@ -985,11 +2846,8 @@
         } else if (state.isFiringBeam && state.beamEnergy <= 0) {
           tyrantStatusEl.innerText = `OVERHEAT: CORE BLEED (-4 HP/s)`;
           tyrantStatusEl.className = "text-[9px] text-red-500 font-black animate-pulse";
-        } else if (state.beamCooldownTimer > 0) {
-          tyrantStatusEl.innerText = `COOLDOWN (${state.beamCooldownTimer.toFixed(1)}s)`;
-          tyrantStatusEl.className = "text-[9px] text-amber-400 font-bold";
         } else {
-          tyrantStatusEl.innerText = `${Math.ceil(state.beamEnergy)}%`;
+          tyrantStatusEl.innerText = state.beamEnergy >= 99 ? '100% (READY)' : `${Math.ceil(state.beamEnergy)}%`;
           tyrantStatusEl.className = "text-[9px] text-neutral-400";
         }
       }
@@ -1000,7 +2858,7 @@
           orbTextEl.innerText = `${state.orbCharges} / ${state.maxOrbCharges} (READY)`;
           orbTextEl.className = "text-[9px] text-purple-300 font-bold";
         } else {
-          const remainingSec = (1.5 - state.orbRechargeProgress).toFixed(1);
+          const remainingSec = Math.max(0, 0.5 - state.orbRechargeProgress).toFixed(1);
           orbTextEl.innerText = `${state.orbCharges} / ${state.maxOrbCharges} (+1 in ${remainingSec}s)`;
           orbTextEl.className = "text-[9px] text-purple-400 font-medium";
         }
@@ -1011,49 +2869,43 @@
         let pipsHtml = '';
         for (let i = 0; i < state.maxOrbCharges; i++) {
           if (i < state.orbCharges) {
-            pipsHtml += `<div class="h-full rounded-sm bg-gradient-to-t from-purple-600 to-fuchsia-400 shadow-[0_0_6px_rgba(168,85,247,0.8)]"></div>`;
+            pipsHtml += `<div class="flex-1 h-full rounded-[1px] bg-gradient-to-t from-purple-600 to-fuchsia-400 shadow-[0_0_4px_rgba(168,85,247,0.8)]"></div>`;
           } else if (i === state.orbCharges) {
-            const pct = Math.min(100, Math.floor((state.orbRechargeProgress / 1.5) * 100));
-            pipsHtml += `<div class="h-full rounded-sm bg-neutral-800 border border-purple-900/60 overflow-hidden relative"><div class="h-full bg-purple-500/70" style="width:${pct}%"></div></div>`;
+            const pct = Math.min(100, Math.floor((state.orbRechargeProgress / 0.5) * 100));
+            pipsHtml += `<div class="flex-1 h-full rounded-[1px] bg-neutral-800 border border-purple-900/60 overflow-hidden relative"><div class="h-full bg-purple-500/70" style="width:${pct}%"></div></div>`;
           } else {
-            pipsHtml += `<div class="h-full rounded-sm bg-neutral-800/80 border border-neutral-700/40"></div>`;
+            pipsHtml += `<div class="flex-1 h-full rounded-[1px] bg-neutral-800/80 border border-neutral-700/40"></div>`;
           }
         }
         orbPipsEl.innerHTML = pipsHtml;
       }
 
       const timerEl = document.getElementById('gameTimer');
-      if (timerEl) timerEl.innerText = `00:${Math.ceil(state.timeLeft).toString().padStart(2, '0')}`;
-
-      const scoreEl = document.getElementById('crushedScore');
-      if (scoreEl) scoreEl.innerText = state.rebelsCrushed.toString();
-
-      const p2StatusEl = document.getElementById('p2Status');
-      if (p2StatusEl) {
-        if (state.p2.alive) {
-          let statusText = 'REBEL STATUS: ACTIVE';
-          let statusClass = 'text-cyan-400 border-cyan-500/30';
-          
-          if (state.p2.invincibilityTimer > 0) {
-            statusText = `REBEL STATUS: PROTECTED (${Math.ceil(state.p2.invincibilityTimer)}s)`;
-          }
-          if (state.p2.speedBoostTimer > 0) {
-            statusText += ' [SPEED BOOST]';
-            statusClass = 'text-yellow-400 border-yellow-500/30';
-          }
-          if (state.p2.powerBoostTimer > 0) {
-            statusText += ' [LASER ACTIVE]';
-            statusClass = 'text-red-400 border-red-500/30';
-          }
-          if (state.p2.shield > 0) {
-            statusText += ` [SHIELDS: ${state.p2.shield}]`;
-            statusClass = 'text-blue-400 border-blue-500/30';
-          }
-          p2StatusEl.innerText = statusText;
-          p2StatusEl.className = `absolute bottom-4 left-4 text-[11px] bg-black/50 p-2 border ${statusClass}`;
+      if (timerEl) {
+        const sec = Math.ceil(state.timeLeft);
+        timerEl.innerText = `00:${sec.toString().padStart(2, '0')}`;
+        if (sec <= 30) {
+          timerEl.className = "text-red-500 font-black animate-pulse";
         } else {
-          p2StatusEl.innerText = `REBEL STATUS: RESPAWNING (${Math.ceil(state.p2.respawnTimer)}s)`;
-          p2StatusEl.className = 'absolute bottom-4 left-4 text-[11px] bg-black/50 p-2 border border-neutral-500/30 text-neutral-400';
+          timerEl.className = "text-white";
+        }
+      }
+
+      const scoreElTop = document.getElementById('crushedScoreTop');
+      if (scoreElTop) scoreElTop.innerText = state.rebelsCrushed.toString();
+
+      const noticeEl = document.getElementById('hudNotice');
+      if (noticeEl) {
+        if (state.core.powerBoostTimer > 0) {
+          noticeEl.classList.remove('hidden');
+          noticeEl.innerText = `POWER BOOST ACTIVE (${Math.ceil(state.core.powerBoostTimer)}s)`;
+          noticeEl.className = "absolute top-4 left-1/2 -translate-x-1/2 text-xs bg-black/70 px-4 py-1.5 rounded-full border border-red-500/40 text-red-300 font-bold uppercase tracking-wider animate-pulse z-10";
+        } else if (state.timeLeft <= 30) {
+          noticeEl.classList.remove('hidden');
+          noticeEl.innerText = `SURGE ALERT: ESCALATING ASSAULT WAVE`;
+          noticeEl.className = "absolute top-4 left-1/2 -translate-x-1/2 text-xs bg-red-950/80 px-4 py-1.5 rounded-full border border-red-500 text-red-300 font-black uppercase tracking-wider animate-pulse z-10 shadow-[0_0_15px_rgba(239,68,68,0.6)]";
+        } else {
+          noticeEl.classList.add('hidden');
         }
       }
 
@@ -1062,4 +2914,5 @@
   </script>
 </body>
 </html>
+
 
