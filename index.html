@@ -252,12 +252,18 @@
             <!-- Powerups & Escalation Note -->
             <div class="bg-neutral-900/80 border border-neutral-800 px-2.5 py-1.5 rounded-lg flex justify-between items-center">
               <div class="flex items-center gap-3">
-                <span class="text-[9px] font-bold text-yellow-400 uppercase">Power Nodes:</span>
-                <span class="text-[8.5px] text-cyan-400">● Cyan (+Shield)</span>
-                <span class="text-[8.5px] text-yellow-400">● Yellow (+HP)</span>
-                <span class="text-[8.5px] text-red-400">● Red (3-Way Orbs & Super Beam)</span>
+                <span class="text-[9px] font-bold text-neutral-300 uppercase">Power Nodes:</span>
+                <span class="text-[8.5px] text-cyan-400 font-semibold flex items-center gap-1">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-cyan-500 border border-cyan-300"></span> Blue 🛡️ (+Shield)
+                </span>
+                <span class="text-[8.5px] text-emerald-400 font-semibold flex items-center gap-1">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 border border-emerald-300"></span> Green ➕ (+HP)
+                </span>
+                <span class="text-[8.5px] text-red-400 font-semibold flex items-center gap-1">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-red-500 border border-red-300"></span> Red ⬆️ (3-Way Orbs & Super Beam)
+                </span>
               </div>
-              <span class="text-[8.5px] text-neutral-500 font-mono">Shoot nodes with Laser or Orbs</span>
+              <span class="text-[8.5px] text-neutral-500 font-mono">Shoot nodes with Laser, Orbs, or Wave</span>
             </div>
           </div>
 
@@ -1653,11 +1659,12 @@
         for (let pi = state.powerups.length - 1; pi >= 0; pi--) {
           const pu = state.powerups[pi];
           if (Math.hypot(pu.x - orb.x, pu.y - orb.y) < orb.radius + pu.radius) {
+            const puColor = pu.type === 'shield' ? '#38bdf8' : (pu.type === 'energy' ? '#4ade80' : '#f87171');
             if (pu.type === 'shield') state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
             else if (pu.type === 'energy') state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
             else if (pu.type === 'power') state.core.powerBoostTimer = 10;
             SoundFX.playPowerup(pu.type);
-            createExplosion(pu.x, pu.y, '#ffffff');
+            createExplosion(pu.x, pu.y, puColor);
             state.powerups.splice(pi, 1);
           }
         }
@@ -1702,11 +1709,12 @@
           const pu = state.powerups[i];
           const bdist = pointDistToRay(pu.x, pu.y, state.core.x, state.core.y, beamDirX, beamDirY, beamLength);
           if (bdist < beamHalfWidth + pu.radius) {
+            const puColor = pu.type === 'shield' ? '#38bdf8' : (pu.type === 'energy' ? '#4ade80' : '#f87171');
             if (pu.type === 'shield') state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
             else if (pu.type === 'energy') state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
             else if (pu.type === 'power') state.core.powerBoostTimer = 10;
             SoundFX.playPowerup(pu.type);
-            createExplosion(pu.x, pu.y, '#ffffff');
+            createExplosion(pu.x, pu.y, puColor);
             state.powerups.splice(i, 1);
           }
         }
@@ -1744,11 +1752,12 @@
           const pu = state.powerups[pi];
           const puDist = Math.hypot(pu.x - wave.x, pu.y - wave.y);
           if (Math.abs(puDist - wave.r) <= wave.width + pu.radius + 12) {
+            const puColor = pu.type === 'shield' ? '#38bdf8' : (pu.type === 'energy' ? '#4ade80' : '#f87171');
             if (pu.type === 'shield') state.core.shield = Math.min(state.core.maxShield, state.core.shield + 25);
             else if (pu.type === 'energy') state.core.hp = Math.min(state.core.maxHp, state.core.hp + 25);
             else if (pu.type === 'power') state.core.powerBoostTimer = 10;
             SoundFX.playPowerup(pu.type);
-            createExplosion(pu.x, pu.y, '#ffffff');
+            createExplosion(pu.x, pu.y, puColor);
             state.powerups.splice(pi, 1);
           }
         }
@@ -2770,25 +2779,99 @@
         }
       });
 
-      // 8. Render Powerups
+      // 8. Render Powerups with Visual Iconic Emblems
       state.powerups.forEach(pu => {
         pu.bobOffset += dt * 3;
         const yOff = Math.sin(pu.bobOffset) * 5;
-        ctx.shadowBlur = 18;
+        const px = pu.x;
+        const py = pu.y + yOff;
+        const pulse = 1 + Math.sin(pu.bobOffset * 1.6) * 0.08;
+        const r = (pu.radius || 13) * pulse;
+
+        ctx.save();
+
+        let glowColor = '#06b6d4';
+        let bodyColor = '#0284c7';
+        let ringColor = '#38bdf8';
+        let coreColor = '#082f49';
+
         if (pu.type === 'shield') {
-          ctx.shadowColor = '#06b6d4'; ctx.fillStyle = '#22d3ee';
+          // Blue Shield Powerup (+25 Shield)
+          glowColor = '#0284c7';
+          bodyColor = '#0369a1';
+          ringColor = '#38bdf8';
+          coreColor = '#0c2438';
         } else if (pu.type === 'energy') {
-          ctx.shadowColor = '#eab308'; ctx.fillStyle = '#fde047';
+          // Green Core Energy Powerup (+25 Core HP)
+          glowColor = '#16a34a';
+          bodyColor = '#15803d';
+          ringColor = '#4ade80';
+          coreColor = '#052e16';
         } else if (pu.type === 'power') {
-          ctx.shadowColor = '#ef4444'; ctx.fillStyle = '#f87171';
+          // Red Overcharge Powerup (3-Way Orbs & Mega Beam)
+          glowColor = '#dc2626';
+          bodyColor = '#b91c1c';
+          ringColor = '#f87171';
+          coreColor = '#3a0808';
         }
+
+        // Outer pulsing atmospheric neon glow
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = glowColor;
+        ctx.fillStyle = bodyColor;
         ctx.beginPath();
-        ctx.arc(pu.x, pu.y + yOff, pu.radius, 0, Math.PI * 2);
+        ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#fff';
+
+        // Inner high-contrast dark backing disk
+        ctx.fillStyle = coreColor;
         ctx.beginPath();
-        ctx.arc(pu.x, pu.y + yOff, 4, 0, Math.PI * 2);
+        ctx.arc(px, py, r * 0.82, 0, Math.PI * 2);
         ctx.fill();
+
+        // Glowing border ring
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // High-contrast white emblems & icons
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = '#ffffff';
+        ctx.fillStyle = '#ffffff';
+
+        if (pu.type === 'shield') {
+          // Shield icon for Blue Powerup
+          ctx.beginPath();
+          ctx.moveTo(px - 4.5, py - 5.5);
+          ctx.lineTo(px + 4.5, py - 5.5);
+          ctx.lineTo(px + 4.5, py - 0.5);
+          ctx.quadraticCurveTo(px + 4.5, py + 4.5, px, py + 6.5);
+          ctx.quadraticCurveTo(px - 4.5, py + 4.5, px - 4.5, py - 0.5);
+          ctx.closePath();
+          ctx.fill();
+        } else if (pu.type === 'energy') {
+          // Plus sign (+) icon for Green Powerup
+          const barW = 2.4;
+          const barL = 9.5;
+          ctx.fillRect(px - barL / 2, py - barW / 2, barL, barW);
+          ctx.fillRect(px - barW / 2, py - barL / 2, barW, barL);
+        } else if (pu.type === 'power') {
+          // Up-Arrow icon (▲) for Red Powerup
+          ctx.beginPath();
+          ctx.moveTo(px, py - 6.5);        // Top point
+          ctx.lineTo(px + 5.5, py - 0.5);  // Right wingtip
+          ctx.lineTo(px + 2.2, py - 0.5);  // Right inner notch
+          ctx.lineTo(px + 2.2, py + 5.5);  // Right stem base
+          ctx.lineTo(px - 2.2, py + 5.5);  // Left stem base
+          ctx.lineTo(px - 2.2, py - 0.5);  // Left inner notch
+          ctx.lineTo(px - 5.5, py - 0.5);  // Left wingtip
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.restore();
       });
 
       // 9. Render Hull Metal Debris Shards
