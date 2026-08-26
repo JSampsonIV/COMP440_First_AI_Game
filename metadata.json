@@ -1,6 +1,6 @@
 {
-  "name": "Asymmetric Uprising",
-  "description": "A single-player arcade core defense game where you control the Tyrant Core's continuous laser and gravity singularity orbs to annihilate waves of agile Rebel strike craft.",
+  "name": "Suppression Protocol",
+  "description": "A single-player arcade core defense game where you control the Tyrant Core's continuous laser, gravity singularity orbs, and shockwave pulses to execute the Suppression Protocol against rebel strike craft.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
